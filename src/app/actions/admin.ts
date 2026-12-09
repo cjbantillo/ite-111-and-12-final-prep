@@ -7,6 +7,7 @@ import { getAttempt, getSection } from "@/lib/data";
 import { buildReview, sanitizeAnswers, sanitizeRubric, scoreRubric } from "@/lib/exam";
 import { COURSES, type Course, type ExamReview } from "@/lib/exam/types";
 import { db } from "@/lib/supabase/admin";
+import { MAX_LIMIT, MIN_LIMIT } from "@/lib/exam/timing";
 import type { FormState } from "./auth";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -50,6 +51,26 @@ export async function updateSetting(form: FormData) {
     .upsert({ course, [field]: value, updated_at: new Date().toISOString() }, { onConflict: "course" });
   revalidatePath("/admin/settings");
   revalidatePath("/admin");
+}
+
+/** Time limit in minutes; blank or "none" removes it. */
+export async function setTimeLimit(form: FormData) {
+  await requireAdmin();
+  const course = String(form.get("course")) as Course;
+  if (!COURSES.includes(course)) return;
+  const raw = String(form.get("minutes") ?? "").trim();
+  let minutes: number | null = null;
+  if (raw && raw !== "none") {
+    const n = Math.round(Number(raw));
+    if (!Number.isFinite(n)) return;
+    minutes = Math.min(MAX_LIMIT, Math.max(MIN_LIMIT, n));
+  }
+  const { error } = await db()
+    .from("exam_settings")
+    .upsert({ course, time_limit_minutes: minutes, updated_at: new Date().toISOString() }, { onConflict: "course" });
+  if (error) redirect("/admin/settings?err=time");
+  revalidatePath("/admin/settings");
+  redirect("/admin/settings?saved=time");
 }
 
 const clean = (v: FormDataEntryValue | null) => String(v ?? "").trim().toUpperCase();

@@ -1,6 +1,7 @@
 import "server-only";
 import { listAttempts, listSections, listStudents } from "@/lib/data";
 import { fullName, type AttemptRow, type SectionRow, type StudentRow } from "@/lib/db-types";
+import { sweepExpired } from "@/lib/exam/submit";
 import { TOTAL_MAX, gradeEquivalent } from "@/lib/exam/types";
 
 export type ResultRow = {
@@ -16,6 +17,7 @@ export type ResultRow = {
 };
 
 export async function getResults(sectionFilter?: string) {
+  await sweepExpired();
   const [students, attempts, sections] = await Promise.all([listStudents(sectionFilter), listAttempts(), listSections()]);
   const byStudent = new Map(attempts.map((a) => [a.student_id, a]));
   const bySection = new Map(sections.map((s) => [s.code, s]));

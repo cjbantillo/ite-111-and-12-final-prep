@@ -13,7 +13,13 @@ export type StudentRow = {
   program: string;
 };
 
-export type SettingsRow = { course: Course; is_open: boolean; results_released: boolean };
+export type SettingsRow = {
+  course: Course;
+  is_open: boolean;
+  results_released: boolean;
+  /** Minutes per attempt; null or missing = no limit. */
+  time_limit_minutes?: number | null;
+};
 
 export type AttemptStatus = "in_progress" | "submitted";
 

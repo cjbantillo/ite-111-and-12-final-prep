@@ -7,6 +7,7 @@ import { CopyButton } from "@/components/ui/CopyButton";
 import { requireStudent } from "@/lib/auth/server";
 import { getAttemptForStudent, getSettings } from "@/lib/data";
 import { getExam, getPublicExam, gradeWritten, scoreRubric } from "@/lib/exam";
+import { TIME_UP_REASON } from "@/lib/exam/timing";
 import { itemKey } from "@/lib/exam/types";
 
 export const metadata = { title: "My results" };
@@ -35,7 +36,10 @@ export default async function Result() {
               Written: <b>{written.score} / 100</b>. Coding: {graded ? <b>{coding.total} / 200</b> : "waiting for your instructor to grade it"}.
             </p>
             {attempt.auto_submit_reason && (
-              <p><b>Submitted automatically</b> because you left the exam page a second time.</p>
+              <p>
+                <b>Submitted automatically</b>{" "}
+                {attempt.auto_submit_reason === TIME_UP_REASON ? "because the time limit ran out." : "because you left the exam page a second time."}
+              </p>
             )}
             <p>
               {released

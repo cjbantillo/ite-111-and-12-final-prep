@@ -27,12 +27,12 @@ export async function listStudents(section?: string): Promise<StudentRow[]> {
 }
 
 export async function getSettings(course: Course): Promise<SettingsRow> {
-  const row = check(await db().from("exam_settings").select("course, is_open, results_released").eq("course", course).maybeSingle()) as SettingsRow | null;
+  const row = check(await db().from("exam_settings").select("*").eq("course", course).maybeSingle()) as SettingsRow | null;
   return row ?? { course, is_open: false, results_released: false };
 }
 
 export async function listSettings(): Promise<SettingsRow[]> {
-  return check(await db().from("exam_settings").select("course, is_open, results_released").order("course")) as SettingsRow[];
+  return check(await db().from("exam_settings").select("*").order("course")) as SettingsRow[];
 }
 
 export async function getAttemptForStudent(studentId: string): Promise<AttemptRow | null> {

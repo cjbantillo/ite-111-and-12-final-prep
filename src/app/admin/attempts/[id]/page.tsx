@@ -4,7 +4,8 @@ import { resetAttempt } from "@/app/actions/admin";
 import { GradeForm } from "@/components/admin/GradeForm";
 import { ConfirmSubmit } from "@/components/ui/ConfirmSubmit";
 import { requireAdmin } from "@/lib/auth/server";
-import { getAttempt, getStudent } from "@/lib/data";
+import { getAttempt, getSettings, getStudent } from "@/lib/data";
+import { deadlineOf, formatLimit } from "@/lib/exam/timing";
 import { fullName } from "@/lib/db-types";
 import { getExam, gradeWritten } from "@/lib/exam";
 import { VIOLATION_REASONS } from "@/lib/exam/lockdown";
@@ -22,7 +23,8 @@ export default async function GradeAttempt({ params }: { params: Promise<{ id: s
   if (!UUID.test(id)) notFound();
   const attempt = await getAttempt(id);
   if (!attempt) notFound();
-  const student = await getStudent(attempt.student_id);
+  const [student, settings] = await Promise.all([getStudent(attempt.student_id), getSettings(attempt.course)]);
+  const deadline = deadlineOf(attempt.started_at, settings.time_limit_minutes);
   const exam = getExam(attempt.course);
   const written = gradeWritten(attempt.course, attempt.written_answers ?? {});
   const submitted = attempt.status === "submitted";
@@ -49,7 +51,11 @@ export default async function GradeAttempt({ params }: { params: Promise<{ id: s
       <section className="band">
         <div className="wrap">
           <div className="panel" style={{ marginBottom: 32 }}>
-            <h3>Exam lock</h3>
+            <h3>Time and exam lock</h3>
+            <p className="note">
+              Time limit: {formatLimit(settings.time_limit_minutes)}
+              {deadline ? <> · deadline {fmt(new Date(deadline).toISOString())}</> : null}
+            </p>
             {attempt.auto_submit_reason && <p><span className="pill live">Auto-submitted</span> {attempt.auto_submit_reason}</p>}
             {attempt.violations?.length ? (
               <ol className="note" style={{ margin: 0, paddingLeft: 20 }}>

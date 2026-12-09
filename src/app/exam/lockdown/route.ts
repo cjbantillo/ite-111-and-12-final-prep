@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { getSession } from "@/lib/auth/server";
 import { sanitizeAnswers } from "@/lib/exam";
 import { VIOLATION_LIMIT, VIOLATION_REASONS, isViolationReason, type LockState } from "@/lib/exam/lockdown";
-import { finalizeAttempt } from "@/lib/exam/submit";
+import { finalizeAttempt, submitIfExpired } from "@/lib/exam/submit";
 import { db } from "@/lib/supabase/admin";
 
 // Reports from the exam lock. A plain route (not a server action) so the browser can send it
@@ -31,6 +31,8 @@ export async function POST(req: NextRequest) {
   if (!isViolationReason(body.reason) || typeof body.id !== "string" || !ID.test(body.id)) {
     return NextResponse.json({ error: "Bad request" }, { status: 400 });
   }
+  if (await submitIfExpired(me)) return NextResponse.json({ state: "submitted", count: 0 } satisfies LockState);
+
   const hasAnswers = body.written !== undefined && body.code !== undefined;
 
   const { data: count, error } = await db().rpc("record_violation", { p_student: me.sub, p_id: body.id, p_reason: body.reason });

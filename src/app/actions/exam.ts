@@ -6,7 +6,8 @@ import { requireStudent } from "@/lib/auth/server";
 import { getAttemptForStudent, getSettings } from "@/lib/data";
 import { sanitizeAnswers } from "@/lib/exam";
 import type { LockState } from "@/lib/exam/lockdown";
-import { finalizeAttempt, type SaveResult } from "@/lib/exam/submit";
+import { attemptDeadline, finalizeAttempt, submitIfExpired, type SaveResult } from "@/lib/exam/submit";
+import { GRACE_MS, TIME_UP_MESSAGE, TIME_UP_REASON } from "@/lib/exam/timing";
 import { db } from "@/lib/supabase/admin";
 
 export async function startAttempt() {
@@ -26,6 +27,7 @@ export async function startAttempt() {
 
 export async function saveProgress(input: { written: unknown; code: unknown }): Promise<SaveResult> {
   const me = await requireStudent();
+  if (await submitIfExpired(me)) return { ok: false, error: TIME_UP_MESSAGE };
   const { written, code } = sanitizeAnswers(me.course, input?.written, input?.code);
   const savedAt = new Date().toISOString();
   const { data, error } = await db()
@@ -39,9 +41,19 @@ export async function saveProgress(input: { written: unknown; code: unknown }): 
   return { ok: true, savedAt };
 }
 
-export async function submitAttempt(input: { written: unknown; code: unknown }): Promise<SaveResult> {
+/** `timeUp`: sent by the countdown when it reaches zero. */
+export async function submitAttempt(input: { written: unknown; code: unknown }, timeUp = false): Promise<SaveResult> {
   const me = await requireStudent();
-  const res = await finalizeAttempt(me, input ?? { written: {}, code: {} });
+  const deadline = await attemptDeadline(me);
+  const now = Date.now();
+  let res: SaveResult;
+  if (deadline !== null && now > deadline + GRACE_MS) {
+    // Too late: keep only what was saved before the deadline.
+    res = await finalizeAttempt(me, null, TIME_UP_REASON);
+  } else {
+    const ranOut = timeUp && deadline !== null && now >= deadline - 5_000;
+    res = await finalizeAttempt(me, input ?? { written: {}, code: {} }, ranOut ? TIME_UP_REASON : undefined);
+  }
   if (res.ok) revalidatePath("/exam");
   return res;
 }

@@ -1,5 +1,7 @@
 import "server-only";
 import type { StudentSession } from "@/lib/auth/session";
+import { getAttemptForStudent, getSettings, listSettings } from "@/lib/data";
+import { TIME_UP_REASON, deadlineOf, isExpired } from "./timing";
 import { db } from "@/lib/supabase/admin";
 import { gradeWritten, sanitizeAnswers } from "./index";
 
@@ -11,7 +13,7 @@ export type SaveResult = { ok: true; savedAt: string } | { ok: false; error: str
  * `autoReason`: set when the exam lock submitted it, shown to the admin.
  */
 export async function finalizeAttempt(
-  me: StudentSession,
+  me: Pick<StudentSession, "sub" | "course">,
   input: { written: unknown; code: unknown } | null,
   autoReason?: string,
 ): Promise<SaveResult> {
@@ -48,4 +50,31 @@ export async function finalizeAttempt(
   if (error) return { ok: false, error: "Could not submit. Check your connection and try again." };
   if (!data?.length) return { ok: false, error: "This exam is already submitted." };
   return { ok: true, savedAt: now };
+}
+
+/** Submits, with their saved answers, every in-progress attempt whose time ran out (students who never came back). */
+export async function sweepExpired() {
+  const settings = await listSettings();
+  const limits = new Map(settings.map((x) => [x.course, x.time_limit_minutes ?? null]));
+  if (![...limits.values()].some(Boolean)) return;
+  const { data } = await db().from("attempts").select("student_id, course, started_at").eq("status", "in_progress");
+  const now = Date.now();
+  for (const a of data ?? []) {
+    if (isExpired(deadlineOf(a.started_at, limits.get(a.course)), now)) {
+      await finalizeAttempt({ sub: a.student_id, course: a.course }, null, TIME_UP_REASON);
+    }
+  }
+}
+
+/** The student's deadline (epoch ms), or null with no time limit or no attempt. */
+export async function attemptDeadline(me: Pick<StudentSession, "sub" | "course">): Promise<number | null> {
+  const [a, settings] = await Promise.all([getAttemptForStudent(me.sub), getSettings(me.course)]);
+  return a ? deadlineOf(a.started_at, settings.time_limit_minutes) : null;
+}
+
+/** If time ran out, submits the saved answers and returns true. */
+export async function submitIfExpired(me: Pick<StudentSession, "sub" | "course">): Promise<boolean> {
+  if (!isExpired(await attemptDeadline(me))) return false;
+  await finalizeAttempt(me, null, TIME_UP_REASON);
+  return true;
 }

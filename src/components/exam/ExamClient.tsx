@@ -9,8 +9,10 @@ import { ProblemBrief } from "@/components/exam/ProblemBrief";
 import { ScoreSheet } from "@/components/exam/ScoreSheet";
 import { TraceQuestion } from "@/components/exam/TraceQuestion";
 import { CopyButton } from "@/components/ui/CopyButton";
+import { ExamTimer } from "@/components/exam/ExamTimer";
 import { LockDialog } from "@/components/exam/LockDialog";
 import { useLockdown } from "@/components/exam/useLockdown";
+import { TIME_UP_MESSAGE } from "@/lib/exam/timing";
 import { itemKey, itemPoints, type CodeAnswers, type ExamReview, type PublicExam, type WrittenAnswers } from "@/lib/exam/types";
 
 const AUTOSAVE_MS = 1500;
@@ -22,6 +24,9 @@ export function ExamClient({
   initialWritten = {},
   initialCode = {},
   initialViolations = 0,
+  deadlineAt = null,
+  serverNow,
+  timeLimitMinutes = null,
   mode = "student",
 }: {
   exam: PublicExam;
@@ -29,6 +34,12 @@ export function ExamClient({
   initialCode?: CodeAnswers;
   /** Times this student has already left the page (exam lock). */
   initialViolations?: number;
+  /** Student: deadline in epoch ms on the server's clock (null = no limit). */
+  deadlineAt?: number | null;
+  /** Server time when the page was rendered, to correct for a wrong device clock. */
+  serverNow?: number;
+  /** Preview: the course's limit; the countdown starts when the page loads. */
+  timeLimitMinutes?: number | null;
   /** "preview": admin trial run. Nothing is saved to the database; answers stay in this browser. */
   mode?: Mode;
 }) {
@@ -44,6 +55,13 @@ export function ExamClient({
   const [confirming, setConfirming] = useState(false);
   const [review, setReview] = useState<ExamReview | null>(null);
   const [busy, startBusy] = useTransition();
+  const [timeUp, setTimeUp] = useState(false);
+  // Deadline on this device's clock. Computed once, in the browser.
+  const [deadline, setDeadline] = useState<number | null>(null);
+  useEffect(() => {
+    if (preview) setDeadline(timeLimitMinutes ? Date.now() + timeLimitMinutes * 60_000 : null);
+    else if (deadlineAt) setDeadline(deadlineAt - ((serverNow ?? Date.now()) - Date.now()));
+  }, [preview, timeLimitMinutes, deadlineAt, serverNow]);
   const dirty = useRef(false);
   const latest = useRef({ written, code });
   latest.current = { written, code };
@@ -82,6 +100,8 @@ export function ExamClient({
     const res = await saveProgress(latest.current);
     if (res.ok) {
       setStatus({ kind: "saved", text: `Saved ${new Date(res.savedAt).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}` });
+    } else if (res.error === TIME_UP_MESSAGE) {
+      setTimeUp(true);
     } else {
       dirty.current = true;
       setStatus({ kind: "error", text: res.error });
@@ -129,6 +149,8 @@ export function ExamClient({
 
   const restart = () => {
     setReview(null);
+    setTimeUp(false);
+    if (timeLimitMinutes) setDeadline(Date.now() + timeLimitMinutes * 60_000);
     setWritten({});
     setCode({});
     try {
@@ -152,12 +174,28 @@ export function ExamClient({
     [exam.sections, written, review],
   );
 
-  const editable = !review && !lock.submitted;
+  const editable = !review && !lock.submitted && !timeUp;
 
   const goToResults = () => {
     dirty.current = false;
     router.push("/exam/result");
     router.refresh();
+  };
+
+  // Countdown reached zero: submit what the student has.
+  const onTimeUp = () => {
+    setTimeUp(true);
+    setConfirming(false);
+    if (preview) {
+      check();
+      return;
+    }
+    startBusy(async () => {
+      try {
+        await submitAttempt(latest.current, true);
+      } catch {}
+      goToResults();
+    });
   };
 
   return (
@@ -169,6 +207,7 @@ export function ExamClient({
           ))}
           <a href="#coding">Coding</a>
           <span className="spacer" />
+          {deadline !== null && !review && <ExamTimer deadline={deadline} onExpire={onTimeUp} />}
           {!review && (
             <span className={`lockchip${lock.warningsLeft === 0 ? " last" : ""}`} title="Leaving this page is recorded">
               Exam lock on · {lock.warningsLeft === 0 ? "next leave submits" : `${lock.warningsLeft} warning left`}
@@ -322,7 +361,17 @@ export function ExamClient({
         </div>
       </div>
 
-      {lock.notice && (
+      {timeUp && !preview && (
+        <div className="lockwrap" role="presentation">
+          <div className="lockdlg done" role="alertdialog" aria-modal="true" aria-labelledby="time-h">
+            <span className="lockicon" aria-hidden>⏱</span>
+            <h2 id="time-h">Time is up</h2>
+            <p>Your answers are being submitted. Taking you to your results…</p>
+          </div>
+        </div>
+      )}
+
+      {lock.notice && !timeUp && (
         <LockDialog
           notice={lock.notice}
           warningsLeft={lock.warningsLeft}
