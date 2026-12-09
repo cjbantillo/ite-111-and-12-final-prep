@@ -12,5 +12,12 @@ export default async function TakeExam() {
   if (!attempt) redirect("/exam");
   if (attempt.status === "submitted") redirect("/exam/result");
 
-  return <ExamClient exam={getPublicExam(attempt.course)} initialWritten={attempt.written_answers ?? {}} initialCode={attempt.code_answers ?? {}} />;
+  return (
+    <ExamClient
+      exam={getPublicExam(attempt.course)}
+      initialWritten={attempt.written_answers ?? {}}
+      initialCode={attempt.code_answers ?? {}}
+      initialViolations={attempt.violations?.length ?? 0}
+    />
+  );
 }

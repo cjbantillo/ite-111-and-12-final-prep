@@ -59,7 +59,13 @@ export default async function AdminHome({ searchParams }: { searchParams: Promis
                   <td data-l="ID" className="mono">{r.student.id_number}</td>
                   <td data-l="Name">{r.name}</td>
                   <td data-l="Section">{r.student.section_code}</td>
-                  <td data-l="Status"><span className={`pill ${STATE_CLASS[r.state]}`}>{STATE_LABEL[r.state]}</span></td>
+                  <td data-l="Status">
+                    <span className={`pill ${STATE_CLASS[r.state]}`}>{STATE_LABEL[r.state]}</span>
+                    {r.attempt?.auto_submit_reason && <> <span className="pill live" title={r.attempt.auto_submit_reason}>Auto-submitted</span></>}
+                    {!r.attempt?.auto_submit_reason && !!r.attempt?.violations?.length && (
+                      <> <span className="pill wait" title="Times the student left the exam page">Left page {r.attempt.violations.length}×</span></>
+                    )}
+                  </td>
                   <td data-l="Written" className="num">{r.written ?? "–"}</td>
                   <td data-l="Coding" className="num">{r.coding ?? "–"}</td>
                   <td data-l="Total" className="num">{r.total ?? "–"}</td>

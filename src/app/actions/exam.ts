@@ -4,7 +4,9 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireStudent } from "@/lib/auth/server";
 import { getAttemptForStudent, getSettings } from "@/lib/data";
-import { gradeWritten, sanitizeAnswers } from "@/lib/exam";
+import { sanitizeAnswers } from "@/lib/exam";
+import type { LockState } from "@/lib/exam/lockdown";
+import { finalizeAttempt, type SaveResult } from "@/lib/exam/submit";
 import { db } from "@/lib/supabase/admin";
 
 export async function startAttempt() {
@@ -21,7 +23,6 @@ export async function startAttempt() {
   redirect("/exam/take");
 }
 
-export type SaveResult = { ok: true; savedAt: string } | { ok: false; error: string };
 
 export async function saveProgress(input: { written: unknown; code: unknown }): Promise<SaveResult> {
   const me = await requireStudent();
@@ -40,25 +41,14 @@ export async function saveProgress(input: { written: unknown; code: unknown }): 
 
 export async function submitAttempt(input: { written: unknown; code: unknown }): Promise<SaveResult> {
   const me = await requireStudent();
-  const { written, code } = sanitizeAnswers(me.course, input?.written, input?.code);
-  const result = gradeWritten(me.course, written);
-  const now = new Date().toISOString();
-  const { data, error } = await db()
-    .from("attempts")
-    .update({
-      written_answers: written,
-      code_answers: code,
-      written_score: result.score,
-      written_breakdown: result.breakdown,
-      status: "submitted",
-      submitted_at: now,
-      updated_at: now,
-    })
-    .eq("student_id", me.sub)
-    .eq("status", "in_progress")
-    .select("id");
-  if (error) return { ok: false, error: "Could not submit. Check your connection and try again." };
-  if (!data?.length) return { ok: false, error: "This exam is already submitted." };
-  revalidatePath("/exam");
-  return { ok: true, savedAt: now };
+  const res = await finalizeAttempt(me, input ?? { written: {}, code: {} });
+  if (res.ok) revalidatePath("/exam");
+  return res;
+}
+
+/** Re-sync the exam lock after the student comes back to the page. */
+export async function getLockState(): Promise<LockState> {
+  const me = await requireStudent();
+  const a = await getAttemptForStudent(me.sub);
+  return { state: a?.status === "in_progress" ? "in_progress" : "submitted", count: a?.violations?.length ?? 0 };
 }

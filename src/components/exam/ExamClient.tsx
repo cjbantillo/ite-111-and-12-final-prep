@@ -9,6 +9,8 @@ import { ProblemBrief } from "@/components/exam/ProblemBrief";
 import { ScoreSheet } from "@/components/exam/ScoreSheet";
 import { TraceQuestion } from "@/components/exam/TraceQuestion";
 import { CopyButton } from "@/components/ui/CopyButton";
+import { LockDialog } from "@/components/exam/LockDialog";
+import { useLockdown } from "@/components/exam/useLockdown";
 import { itemKey, itemPoints, type CodeAnswers, type ExamReview, type PublicExam, type WrittenAnswers } from "@/lib/exam/types";
 
 const AUTOSAVE_MS = 1500;
@@ -19,11 +21,14 @@ export function ExamClient({
   exam,
   initialWritten = {},
   initialCode = {},
+  initialViolations = 0,
   mode = "student",
 }: {
   exam: PublicExam;
   initialWritten?: WrittenAnswers;
   initialCode?: CodeAnswers;
+  /** Times this student has already left the page (exam lock). */
+  initialViolations?: number;
   /** "preview": admin trial run. Nothing is saved to the database; answers stay in this browser. */
   mode?: Mode;
 }) {
@@ -42,6 +47,13 @@ export function ExamClient({
   const dirty = useRef(false);
   const latest = useRef({ written, code });
   latest.current = { written, code };
+
+  const lock = useLockdown({
+    enabled: preview ? !review : true,
+    preview,
+    initialCount: initialViolations,
+    getAnswers: () => latest.current,
+  });
 
   const totalItems = exam.sections.reduce((t, s) => t + s.items.length, 0);
   const answered = Object.values(written).filter((v) => v !== "").length;
@@ -82,16 +94,6 @@ export function ExamClient({
     const t = setTimeout(save, preview ? 400 : AUTOSAVE_MS);
     return () => clearTimeout(t);
   }, [written, code, save, preview]);
-
-  // Students: warn before leaving with unsaved changes.
-  useEffect(() => {
-    if (preview) return;
-    const onLeave = (e: BeforeUnloadEvent) => {
-      if (dirty.current) e.preventDefault();
-    };
-    window.addEventListener("beforeunload", onLeave);
-    return () => window.removeEventListener("beforeunload", onLeave);
-  }, [preview]);
 
   const setAnswer = (key: string, v: string) => {
     dirty.current = true;
@@ -150,7 +152,13 @@ export function ExamClient({
     [exam.sections, written, review],
   );
 
-  const editable = !review;
+  const editable = !review && !lock.submitted;
+
+  const goToResults = () => {
+    dirty.current = false;
+    router.push("/exam/result");
+    router.refresh();
+  };
 
   return (
     <>
@@ -160,6 +168,12 @@ export function ExamClient({
             <a key={s.id} href={`#sec-${s.id}`}>Section {si + 1}</a>
           ))}
           <a href="#coding">Coding</a>
+          <span className="spacer" />
+          {!review && (
+            <span className={`lockchip${lock.warningsLeft === 0 ? " last" : ""}`} title="Leaving this page is recorded">
+              Exam lock on · {lock.warningsLeft === 0 ? "next leave submits" : `${lock.warningsLeft} warning left`}
+            </span>
+          )}
         </div>
       </nav>
 
@@ -228,8 +242,9 @@ export function ExamClient({
         <div className="wrap">
           <h2>Coding exam · 200 points</h2>
           <p className="lead">
-            Five problems at 40 points each. Write and test each program in your compiler, then paste your final code
-            in its box. {preview ? "Compare it with the model solution after checking." : "Your instructor grades it against the rubric shown."}
+            Five problems at 40 points each. Type each program directly in its box: pasting is turned off and you can’t
+            switch to a compiler, so check your logic carefully. Code that doesn’t compile can still earn rubric points.{" "}
+            {preview ? "Compare it with the model solution after checking." : "Your instructor grades it against the rubric shown."}
           </p>
           {exam.problems.map((p, n) => (
             <article className="prob" key={p.id} id={`p-${p.id}`}>
@@ -240,6 +255,9 @@ export function ExamClient({
                   id={`code-${p.id}`}
                   rows={14}
                   spellCheck={false}
+                  autoCapitalize="off"
+                  autoCorrect="off"
+                  autoComplete="off"
                   placeholder="#include <stdio.h>"
                   value={code[p.id] ?? ""}
                   maxLength={20000}
@@ -303,6 +321,15 @@ export function ExamClient({
           )}
         </div>
       </div>
+
+      {lock.notice && (
+        <LockDialog
+          notice={lock.notice}
+          warningsLeft={lock.warningsLeft}
+          onContinue={lock.notice.kind === "submitted" && !lock.notice.simulated ? goToResults : lock.dismiss}
+          onResetPreview={lock.notice.simulated ? lock.resetPreview : undefined}
+        />
+      )}
     </>
   );
 }

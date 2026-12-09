@@ -34,6 +34,9 @@ export default async function Result() {
             <p style={{ marginTop: 12 }}>
               Written: <b>{written.score} / 100</b>. Coding: {graded ? <b>{coding.total} / 200</b> : "waiting for your instructor to grade it"}.
             </p>
+            {attempt.auto_submit_reason && (
+              <p><b>Submitted automatically</b> because you left the exam page a second time.</p>
+            )}
             <p>
               {released
                 ? "Answer keys and model solutions are released below."

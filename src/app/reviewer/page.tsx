@@ -11,6 +11,7 @@ import { TwoDSection } from "@/components/reviewer/sections/TwoDSection";
 import { OptimizeSection } from "@/components/reviewer/sections/OptimizeSection";
 import { COURSE_LABEL } from "@/lib/exam/types";
 import { getSession } from "@/lib/auth/server";
+import { getAttemptForStudent } from "@/lib/data";
 import "./reviewer.css";
 
 export const dynamic = "force-dynamic";
@@ -30,6 +31,7 @@ export default async function ReviewerPage() {
   const session = await getSession();
   if (!session) redirect("/");
   const student = session.role === "student";
+  const attempt = student ? await getAttemptForStudent(session.sub) : null;
   const links = student
     ? [{ href: "/exam", label: "My exam" }, { href: "/reviewer", label: "Reviewer" }]
     : [{ href: "/admin", label: "Dashboard" }, { href: "/reviewer", label: "Reviewer" }];
@@ -39,6 +41,22 @@ export default async function ReviewerPage() {
     : session.course === "ITE12"
       ? "All seven topics are on your exam."
       : "Topics 1, 2, 4 and 5 are on your exam. Those marked ITE 12 are optional extra practice.";
+
+  // Closed during an exam, so it can't be used as notes.
+  if (attempt?.status === "in_progress") {
+    return (
+      <>
+        <TopBar who={session.sub} links={links} />
+        <section className="cover band">
+          <div className="wrap">
+            <h1>The reviewer is closed during your exam</h1>
+            <p style={{ marginTop: 12 }}>It opens again after you submit.</p>
+            <Link className="btn" href="/exam/take" style={{ marginTop: 12 }}>Back to my exam</Link>
+          </div>
+        </section>
+      </>
+    );
+  }
 
   return (
     <div className="rv-page">

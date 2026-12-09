@@ -7,6 +7,7 @@ import { requireAdmin } from "@/lib/auth/server";
 import { getAttempt, getStudent } from "@/lib/data";
 import { fullName } from "@/lib/db-types";
 import { getExam, gradeWritten } from "@/lib/exam";
+import { VIOLATION_REASONS } from "@/lib/exam/lockdown";
 import { COURSE_LABEL, OPTION_LETTER, itemKey } from "@/lib/exam/types";
 
 export const metadata = { title: "Grade attempt" };
@@ -47,6 +48,20 @@ export default async function GradeAttempt({ params }: { params: Promise<{ id: s
 
       <section className="band">
         <div className="wrap">
+          <div className="panel" style={{ marginBottom: 32 }}>
+            <h3>Exam lock</h3>
+            {attempt.auto_submit_reason && <p><span className="pill live">Auto-submitted</span> {attempt.auto_submit_reason}</p>}
+            {attempt.violations?.length ? (
+              <ol className="note" style={{ margin: 0, paddingLeft: 20 }}>
+                {attempt.violations.map((v) => (
+                  <li key={v.id}>{fmt(v.at)}: {VIOLATION_REASONS[v.reason] ?? v.reason}</li>
+                ))}
+              </ol>
+            ) : (
+              <p className="note" style={{ margin: 0 }}>The student never left the exam page.</p>
+            )}
+          </div>
+
           <h2>Coding</h2>
           {!submitted && <p className="lead">The student is still taking the exam. You can read their saved work; grading opens after they submit.</p>}
           <GradeForm attemptId={attempt.id} problems={exam.problems} code={attempt.code_answers ?? {}} initial={attempt.rubric ?? {}} editable={submitted} />

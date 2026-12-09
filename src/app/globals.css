@@ -169,3 +169,23 @@ tr.sub td { background: var(--panel); font-weight: 600; }
   .stack td::before { content: attr(data-l); flex: 0 0 7em; color: var(--mute); font-weight: 600; }
   .stack td:empty { display: none; }
 }
+
+/* Exam lock */
+.exam-locked body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+.exam-locked input, .exam-locked textarea { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
+.exam-student .toplinks a, .exam-student .toplinks form { display: none; }
+.lockchip { flex: none; font-size: 13px; font-weight: 600; padding: 4px 10px; border-radius: 99px; background: color-mix(in srgb, var(--ok) 14%, transparent); color: var(--ok); white-space: nowrap; }
+.lockchip.last { background: color-mix(in srgb, var(--red) 14%, transparent); color: var(--red); }
+.lockwrap { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center; padding: 16px; background: rgba(6, 14, 11, 0.72); backdrop-filter: blur(6px); animation: lock-fade 0.2s ease-out; }
+.lockdlg { width: min(520px, 100%); max-height: calc(100dvh - 32px); overflow-y: auto; text-align: center; background: var(--bg); color: var(--ink); border-radius: 14px; padding: 28px 24px 22px; border-top: 6px solid var(--red); box-shadow: 0 24px 60px -20px #000; animation: lock-pop 0.25s ease-out; }
+.lockdlg.done { border-top-color: var(--ok); }
+.lockdlg p { margin-left: auto; margin-right: auto; }
+.lockicon { display: inline-grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; margin-bottom: 10px; font: 700 28px var(--font-cond); color: #fff; background: var(--red); }
+.lockdlg.done .lockicon { background: var(--ok); }
+.lockrules { margin: 10px 0 0; padding-left: 20px; font-size: 14px; color: #3d4643; }
+.lockrules li { margin-bottom: 4px; }
+.lockagree { display: flex; gap: 10px; align-items: flex-start; margin-top: 12px; font-size: 15px; font-weight: 600; }
+.lockagree input { width: 22px; height: 22px; flex: none; margin-top: 1px; accent-color: var(--board); }
+@keyframes lock-fade { from { opacity: 0; } }
+@keyframes lock-pop { from { opacity: 0; transform: scale(0.95); } }
+@media (prefers-reduced-motion: reduce) { .lockwrap, .lockdlg { animation: none; } }

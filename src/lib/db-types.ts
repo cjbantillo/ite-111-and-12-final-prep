@@ -1,3 +1,4 @@
+import type { Violation } from "@/lib/exam/lockdown";
 import type { CodeAnswers, Course, RubricMarks, WrittenAnswers } from "@/lib/exam/types";
 
 export type SectionRow = { code: string; course: Course; title: string; program: string };
@@ -31,6 +32,10 @@ export type AttemptRow = {
   started_at: string;
   submitted_at: string | null;
   updated_at: string;
+  /** Times the student left the exam page (exam lock). */
+  violations: Violation[];
+  /** Set when the exam lock submitted the attempt. */
+  auto_submit_reason: string | null;
 };
 
 export const fullName = (s: Pick<StudentRow, "first_name" | "last_name" | "middle_name" | "extra_name">) =>

@@ -4,6 +4,14 @@ import { requireStudent } from "@/lib/auth/server";
 import { getAttemptForStudent, getSettings, getStudent } from "@/lib/data";
 import { COURSE_LABEL, COURSE_TITLE } from "@/lib/exam/types";
 
+const LOCK_RULES = [
+  "Stay on the exam page until you submit. Switching tabs or apps, minimizing, opening notifications, locking your screen, reloading, or clicking outside the browser window all count as leaving.",
+  "The first time you leave, you get one warning. The second time, your exam is submitted automatically with the answers you have.",
+  "Copy, paste and right-click are turned off. Type your code directly in the boxes.",
+  "Your instructor sees every time you left the page.",
+  "Before you start: charge your phone, turn on Do Not Disturb, and close other apps.",
+];
+
 export const metadata = { title: "My exam" };
 
 export default async function ExamHome({ searchParams }: { searchParams: Promise<{ closed?: string }> }) {
@@ -35,10 +43,19 @@ export default async function ExamHome({ searchParams }: { searchParams: Promise
           {!attempt && settings.is_open && (
             <>
               <h3>Ready when you are</h3>
-              <p className="note">You get one attempt. Answers save as you type, so you can close the tab and come back before you submit.</p>
-              <form action={startAttempt} className="row" style={{ marginTop: 14 }}>
-                <button className="btn" type="submit">Start the exam</button>
-                <Link className="btn ghost" href="/reviewer">Read the reviewer first</Link>
+              <p className="note">You get one attempt, and your answers save as you type. The exam is locked while you take it:</p>
+              <ol className="lockrules">
+                {LOCK_RULES.map((r) => <li key={r}>{r}</li>)}
+              </ol>
+              <form action={startAttempt} style={{ marginTop: 6 }}>
+                <label className="lockagree">
+                  <input type="checkbox" name="agree" required />
+                  I understand the exam lock rules.
+                </label>
+                <div className="row" style={{ marginTop: 14 }}>
+                  <button className="btn" type="submit">Start the exam</button>
+                  <Link className="btn ghost" href="/reviewer">Read the reviewer first</Link>
+                </div>
               </form>
             </>
           )}
@@ -54,13 +71,17 @@ export default async function ExamHome({ searchParams }: { searchParams: Promise
           {attempt?.status === "in_progress" && (
             <>
               <h3>Exam in progress</h3>
-              <p className="note">Started {new Date(attempt.started_at).toLocaleString("en-PH", { timeZone: "Asia/Manila", dateStyle: "medium", timeStyle: "short" })}. Your saved answers are waiting.</p>
+              <p className="note">
+                Started {new Date(attempt.started_at).toLocaleString("en-PH", { timeZone: "Asia/Manila", dateStyle: "medium", timeStyle: "short" })}. Your saved answers are waiting.
+                {attempt.violations?.length ? <> <b>You have left the exam page {attempt.violations.length} time{attempt.violations.length > 1 ? "s" : ""}.</b> Opening it again counts as returning, not leaving.</> : null}
+              </p>
               <Link className="btn" href="/exam/take" style={{ marginTop: 10 }}>Continue the exam</Link>
             </>
           )}
           {attempt?.status === "submitted" && (
             <>
               <h3>Submitted</h3>
+              {attempt.auto_submit_reason && <p className="note"><b>Submitted automatically</b> because you left the exam page.</p>}
               <p className="note">Written score: <b>{attempt.written_score} / 100</b>. Coding: {attempt.coding_score === null ? "waiting for grading" : `${attempt.coding_score} / 200`}.</p>
               <Link className="btn" href="/exam/result" style={{ marginTop: 10 }}>See my results</Link>
             </>
