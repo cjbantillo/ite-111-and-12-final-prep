@@ -2,30 +2,43 @@
 
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState, useTransition } from "react";
+import { checkPreview } from "@/app/actions/admin";
 import { saveProgress, submitAttempt } from "@/app/actions/exam";
 import { McQuestion } from "@/components/exam/McQuestion";
 import { ProblemBrief } from "@/components/exam/ProblemBrief";
 import { ScoreSheet } from "@/components/exam/ScoreSheet";
 import { TraceQuestion } from "@/components/exam/TraceQuestion";
-import { itemKey, itemPoints, type CodeAnswers, type PublicExam, type WrittenAnswers } from "@/lib/exam/types";
+import { CopyButton } from "@/components/ui/CopyButton";
+import { itemKey, itemPoints, type CodeAnswers, type ExamReview, type PublicExam, type WrittenAnswers } from "@/lib/exam/types";
 
 const AUTOSAVE_MS = 1500;
 
+type Mode = "student" | "preview";
+
 export function ExamClient({
   exam,
-  initialWritten,
-  initialCode,
+  initialWritten = {},
+  initialCode = {},
+  mode = "student",
 }: {
   exam: PublicExam;
-  initialWritten: WrittenAnswers;
-  initialCode: CodeAnswers;
+  initialWritten?: WrittenAnswers;
+  initialCode?: CodeAnswers;
+  /** "preview": admin trial run. Nothing is saved to the database; answers stay in this browser. */
+  mode?: Mode;
 }) {
+  const preview = mode === "preview";
+  const draftKey = `ite-preview-${exam.course}`;
   const router = useRouter();
   const [written, setWritten] = useState<WrittenAnswers>(initialWritten);
   const [code, setCode] = useState<CodeAnswers>(initialCode);
-  const [status, setStatus] = useState<{ kind: "idle" | "saving" | "saved" | "error"; text: string }>({ kind: "idle", text: "All answers saved" });
+  const [status, setStatus] = useState<{ kind: "idle" | "saving" | "saved" | "error"; text: string }>({
+    kind: "idle",
+    text: preview ? "Preview: not saved to results" : "All answers saved",
+  });
   const [confirming, setConfirming] = useState(false);
-  const [submitting, startSubmit] = useTransition();
+  const [review, setReview] = useState<ExamReview | null>(null);
+  const [busy, startBusy] = useTransition();
   const dirty = useRef(false);
   const latest = useRef({ written, code });
   latest.current = { written, code };
@@ -34,9 +47,25 @@ export function ExamClient({
   const answered = Object.values(written).filter((v) => v !== "").length;
   const drafted = exam.problems.filter((p) => (code[p.id] ?? "").trim() !== "").length;
 
+  // Preview: restore this browser's draft.
+  useEffect(() => {
+    if (!preview) return;
+    try {
+      const saved = JSON.parse(localStorage.getItem(draftKey) ?? "null");
+      if (saved?.written) setWritten(saved.written);
+      if (saved?.code) setCode(saved.code);
+    } catch {}
+  }, [preview, draftKey]);
+
   const save = useCallback(async () => {
     if (!dirty.current) return;
     dirty.current = false;
+    if (preview) {
+      try {
+        localStorage.setItem(draftKey, JSON.stringify(latest.current));
+      } catch {}
+      return;
+    }
     setStatus({ kind: "saving", text: "Saving…" });
     const res = await saveProgress(latest.current);
     if (res.ok) {
@@ -45,23 +74,24 @@ export function ExamClient({
       dirty.current = true;
       setStatus({ kind: "error", text: res.error });
     }
-  }, []);
+  }, [preview, draftKey]);
 
   // Debounced autosave after each change.
   useEffect(() => {
     if (!dirty.current) return;
-    const t = setTimeout(save, AUTOSAVE_MS);
+    const t = setTimeout(save, preview ? 400 : AUTOSAVE_MS);
     return () => clearTimeout(t);
-  }, [written, code, save]);
+  }, [written, code, save, preview]);
 
-  // Warn before leaving with unsaved changes.
+  // Students: warn before leaving with unsaved changes.
   useEffect(() => {
+    if (preview) return;
     const onLeave = (e: BeforeUnloadEvent) => {
       if (dirty.current) e.preventDefault();
     };
     window.addEventListener("beforeunload", onLeave);
     return () => window.removeEventListener("beforeunload", onLeave);
-  }, []);
+  }, [preview]);
 
   const setAnswer = (key: string, v: string) => {
     dirty.current = true;
@@ -73,7 +103,7 @@ export function ExamClient({
   };
 
   const submit = () =>
-    startSubmit(async () => {
+    startBusy(async () => {
       const res = await submitAttempt(latest.current);
       if (res.ok) {
         dirty.current = false;
@@ -85,16 +115,42 @@ export function ExamClient({
       }
     });
 
+  const check = () =>
+    startBusy(async () => {
+      try {
+        setReview(await checkPreview(exam.course, latest.current));
+        window.scrollTo({ top: 0, behavior: "smooth" });
+      } catch {
+        setStatus({ kind: "error", text: "Could not check answers. Try again." });
+      }
+    });
+
+  const restart = () => {
+    setReview(null);
+    setWritten({});
+    setCode({});
+    try {
+      localStorage.removeItem(draftKey);
+    } catch {}
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
   const sheetRows = useMemo(
     () =>
       exam.sections.map((s, si) => ({
         label: `Section ${si + 1}`,
-        marks: s.items.map((_, i) => ((written[itemKey(s.id, i)] ?? "") !== "" ? ("a" as const) : ("" as const))),
-        score: null,
+        marks: s.items.map((_, i) => {
+          const key = itemKey(s.id, i);
+          if (review) return review.breakdown[key] ? ("y" as const) : ("n" as const);
+          return (written[key] ?? "") !== "" ? ("a" as const) : ("" as const);
+        }),
+        score: review ? review.bySection[s.id] : null,
         max: s.items.reduce((t, it) => t + itemPoints(it.kind), 0),
       })),
-    [exam.sections, written],
+    [exam.sections, written, review],
   );
+
+  const editable = !review;
 
   return (
     <>
@@ -110,14 +166,21 @@ export function ExamClient({
       <section className="band">
         <div className="wrap split" style={{ alignItems: "start" }}>
           <div>
-            <h2>Written exam · 100 points</h2>
+            <h2>{review ? `Written score: ${review.score} / 100` : "Written exam · 100 points"}</h2>
             <p className="lead">
-              Four sections of 25 points: 10 multiple choice (1 pt each) and 5 output-tracing items (3 pts each).
-              For tracing, type exactly what the program prints; spacing and line breaks are ignored when checking.
-              Your answers save automatically. Assume <code>#include &lt;stdio.h&gt;</code> and <code>&lt;string.h&gt;</code> where needed.
+              {review
+                ? "Each item now shows the correct answer and why. Model solutions are open under each coding problem."
+                : "Four sections of 25 points: 10 multiple choice (1 pt each) and 5 output-tracing items (3 pts each). For tracing, type exactly what the program prints; spacing and line breaks are ignored when checking."}
+              {!review && !preview && " Your answers save automatically."}
+              {!review && " Assume #include <stdio.h> and <string.h> where needed."}
             </p>
           </div>
-          <ScoreSheet rows={sheetRows} coding={exam.problems.map((p) => ({ title: p.title, score: null, max: 40 }))} total={null} caption={`${answered} of ${totalItems} answered`} />
+          <ScoreSheet
+            rows={sheetRows}
+            coding={exam.problems.map((p) => ({ title: p.title, score: null, max: 40 }))}
+            total={null}
+            caption={review ? "Coding is graded by rubric" : `${answered} of ${totalItems} answered`}
+          />
         </div>
 
         <div className="wrap">
@@ -128,14 +191,32 @@ export function ExamClient({
                   <span className="tag">{s.tag}</span>
                   <h3 style={{ fontSize: 24 }}>Section {si + 1} · {s.title}</h3>
                 </div>
-                <span className="pts">25 points</span>
+                <span className="pts">{review ? `${review.bySection[s.id]} / 25` : "25 points"}</span>
               </div>
               {s.items.map((it, i) => {
                 const key = itemKey(s.id, i);
+                const k = review?.keys[key];
                 return it.kind === "mc" ? (
-                  <McQuestion key={key} name={key} number={i + 1} q={it.q} options={it.options} value={written[key]} onChange={(v) => setAnswer(key, v)} />
+                  <McQuestion
+                    key={key}
+                    name={key}
+                    number={i + 1}
+                    q={it.q}
+                    options={it.options}
+                    value={written[key]}
+                    onChange={editable ? (v) => setAnswer(key, v) : undefined}
+                    review={k && { answer: Number(k.answer), why: k.why, correct: review!.breakdown[key] }}
+                  />
                 ) : (
-                  <TraceQuestion key={key} name={key} number={i + 1} code={it.code} value={written[key]} onChange={(v) => setAnswer(key, v)} />
+                  <TraceQuestion
+                    key={key}
+                    name={key}
+                    number={i + 1}
+                    code={it.code}
+                    value={written[key]}
+                    onChange={editable ? (v) => setAnswer(key, v) : undefined}
+                    review={k && { answer: k.answer, why: k.why, correct: review!.breakdown[key] }}
+                  />
                 );
               })}
             </div>
@@ -148,7 +229,7 @@ export function ExamClient({
           <h2>Coding exam · 200 points</h2>
           <p className="lead">
             Five problems at 40 points each. Write and test each program in your compiler, then paste your final code
-            in its box. Your instructor grades it against the rubric shown.
+            in its box. {preview ? "Compare it with the model solution after checking." : "Your instructor grades it against the rubric shown."}
           </p>
           {exam.problems.map((p, n) => (
             <article className="prob" key={p.id} id={`p-${p.id}`}>
@@ -162,6 +243,7 @@ export function ExamClient({
                   placeholder="#include <stdio.h>"
                   value={code[p.id] ?? ""}
                   maxLength={20000}
+                  readOnly={!editable}
                   onChange={(e) => setDraft(p.id, e.target.value)}
                 />
               </div>
@@ -176,24 +258,45 @@ export function ExamClient({
                     </div>
                   ))}
                 </div>
+                {review && (
+                  <details open>
+                    <summary>Model solution</summary>
+                    <CopyButton text={review.solutions[p.id]} />
+                    <pre>{review.solutions[p.id]}</pre>
+                  </details>
+                )}
               </div>
             </article>
           ))}
         </div>
       </section>
 
-      <div className="exambar" role="region" aria-label="Save and submit">
+      <div className="exambar" role="region" aria-label={preview ? "Check answers" : "Save and submit"}>
         <div className="wrap">
           <span aria-live="polite" style={{ color: status.kind === "error" ? "#ffb3ab" : undefined }}>
-            {answered}/{totalItems} written · {drafted}/{exam.problems.length} coding · {status.text}
+            {review
+              ? `Written ${review.score}/100 · ${Object.values(review.breakdown).filter(Boolean).length} of ${totalItems} correct`
+              : `${answered}/${totalItems} written · ${drafted}/${exam.problems.length} coding · ${status.text}`}
           </span>
-          {confirming ? (
+
+          {preview ? (
+            review ? (
+              <span className="row">
+                <button className="btn ghost" type="button" onClick={() => setReview(null)}>Hide answers and keep editing</button>
+                <button className="btn danger" type="button" onClick={restart}>Clear and try again</button>
+              </span>
+            ) : (
+              <button className="btn danger" type="button" onClick={check} disabled={busy}>
+                {busy ? "Checking…" : "Check answers and show key"}
+              </button>
+            )
+          ) : confirming ? (
             <span className="row">
               <span>Submit now? You can’t change answers after this.</span>
-              <button className="btn danger" type="button" onClick={submit} disabled={submitting}>
-                {submitting ? "Submitting…" : "Yes, submit"}
+              <button className="btn danger" type="button" onClick={submit} disabled={busy}>
+                {busy ? "Submitting…" : "Yes, submit"}
               </button>
-              <button className="btn ghost" type="button" onClick={() => setConfirming(false)} disabled={submitting}>Keep working</button>
+              <button className="btn ghost" type="button" onClick={() => setConfirming(false)} disabled={busy}>Keep working</button>
             </span>
           ) : (
             <button className="btn danger" type="button" onClick={() => setConfirming(true)}>Submit exam</button>

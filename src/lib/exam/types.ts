@@ -69,3 +69,14 @@ export function gradeEquivalent(pct: number): string {
 }
 
 export const OPTION_LETTER = (i: number) => String.fromCharCode(65 + i);
+
+/** Everything needed to show an exam with its answer key (admin preview). */
+export type ExamReview = {
+  score: number;
+  bySection: Record<string, number>;
+  breakdown: Record<string, boolean>;
+  /** itemKey -> correct answer (option index for mc, expected output for trace) and explanation */
+  keys: Record<string, { answer: string; why: string }>;
+  /** problemId -> model solution */
+  solutions: Record<string, string>;
+};

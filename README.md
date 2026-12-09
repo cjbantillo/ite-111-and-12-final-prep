@@ -47,7 +47,7 @@ src/
 
 1. **Create a Supabase project.** In the SQL editor, run `supabase/migrations/0001_schema.sql`, then `supabase/seed.sql`.
 2. **Set environment variables.** Copy `.env.example` to `.env.local` and fill in:
-   - `SUPABASE_URL` and `SUPABASE_SERVICE_ROLE_KEY` from Project Settings → API.
+   - `SUPABASE_URL`, and `SUPABASE_SECRET_KEY` from Project Settings → API Keys → Secret keys (`sb_secret_…`). The publishable key is not needed.
    - `SESSION_SECRET`: run `node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"`.
 3. **Run locally:** `npm install`, then `npm run dev`, and open http://localhost:3000.
 4. **Deploy to Vercel:** push the repo to GitHub, import it in Vercel, and add the same three environment variables. No build settings need changing.

@@ -4,8 +4,8 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireAdmin } from "@/lib/auth/server";
 import { getAttempt, getSection } from "@/lib/data";
-import { sanitizeRubric, scoreRubric } from "@/lib/exam";
-import { COURSES, type Course } from "@/lib/exam/types";
+import { buildReview, sanitizeAnswers, sanitizeRubric, scoreRubric } from "@/lib/exam";
+import { COURSES, type Course, type ExamReview } from "@/lib/exam/types";
 import { db } from "@/lib/supabase/admin";
 import type { FormState } from "./auth";
 
@@ -84,4 +84,12 @@ export async function removeStudent(form: FormData) {
   await db().from("students").delete().eq("id_number", id);
   revalidatePath("/admin/students");
   revalidatePath("/admin");
+}
+
+/** Admin preview: grade answers without saving anything and return the answer key. */
+export async function checkPreview(course: Course, input: { written: unknown; code: unknown }): Promise<ExamReview> {
+  await requireAdmin();
+  if (!COURSES.includes(course)) throw new Error("Unknown course");
+  const { written } = sanitizeAnswers(course, input?.written, input?.code);
+  return buildReview(course, written);
 }

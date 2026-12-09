@@ -5,6 +5,7 @@ import {
   itemKey,
   itemPoints,
   type CodeAnswers,
+  type ExamReview,
   type Course,
   type Problem,
   type PublicExam,
@@ -127,4 +128,23 @@ export function sanitizeRubric(course: Course, marks: unknown): RubricMarks {
     out[p.id] = p.rubric.map((_, i) => m[i] === true);
   }
   return out;
+}
+
+/** Grades written answers and returns the full answer key (admin preview only). */
+export function buildReview(course: Course, answers: WrittenAnswers): ExamReview {
+  const { sections, problems } = getExam(course);
+  const graded = gradeWritten(course, answers);
+  const keys: ExamReview["keys"] = {};
+  for (const s of sections) {
+    s.items.forEach((it, i) => {
+      keys[itemKey(s.id, i)] = { answer: it.kind === "mc" ? String(it.answer) : it.answers[0], why: it.why };
+    });
+  }
+  return {
+    score: graded.score,
+    bySection: graded.bySection,
+    breakdown: graded.breakdown,
+    keys,
+    solutions: Object.fromEntries(problems.map((p) => [p.id, p.solution])),
+  };
 }
