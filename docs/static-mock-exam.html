@@ -1,0 +1,913 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ITE 111 & ITE 12 Mock Exam</title>
+<meta name="claude:search" content="A finals reviewer and mock exam for introductory C programming covering loops, functions, recursion, arrays and strings. Students read topic notes, answer a 100-point auto-checked written exam in four sections, then solve five hands-on coding problems worth 200 points scored with rubrics. Looks like an exam answer booklet with a live score sheet of answer bubbles.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans+Condensed:wght@600;700&family=IBM+Plex+Sans:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday study tool, calm and exact
+   IDEA an exam answer booklet with a marked score sheet on its cover
+   PICTURE the score sheet: 60 answer bubbles + 5 coding bars filling as you go, total out of 300
+   COLOUR chalkboard green cover band, paper white pages, red marking pen accent, green check
+   TYPE IBM Plex Sans Condensed titles + IBM Plex Sans body + IBM Plex Mono code
+   LAYOUT laptop: title left / score sheet right in the green band, then reviewer, written, coding; phone: stacked */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1513);--ink:light-dark(#16191a,#e6ebe8);--mute:light-dark(#5b6461,#9aa7a2);--rule:light-dark(#dfe4e1,#26302c);--panel:light-dark(#f4f7f5,#151d1a);--board:light-dark(#143f30,#0b241b);--boardink:#f2f6f3;--red:light-dark(#c8302a,#ff6b5e);--ok:light-dark(#1b7a49,#4cc98a);--code:light-dark(#f2f4f3,#0a0f0d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:64px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"IBM Plex Sans Condensed","IBM Plex Sans",sans-serif;line-height:1.08;letter-spacing:-.01em;text-wrap:balance;margin:0}
+h1{font-size:clamp(34px,5vw,50px)}
+h2{font-size:clamp(26px,3.4vw,34px);margin-bottom:8px}
+h3{font-size:20px;margin:0 0 6px}
+p{margin:0 0 10px;max-width:70ch}
+code,pre,.mono{font-family:"IBM Plex Mono",ui-monospace,monospace}
+code{font-size:.92em;overflow-wrap:anywhere}
+pre{background:var(--code);border:1px solid var(--rule);border-radius:6px;padding:12px 14px;margin:8px 0;font-size:14px;line-height:1.5;overflow-x:auto}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.cover{background:var(--board);color:var(--boardink)}
+.cover .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:clamp(24px,4vw,56px);align-items:center}
+.cover p{color:#cfe0d7}
+.meta{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:22px}
+.meta div{border-top:2px solid #6fae8f;padding-top:8px}
+.meta b{display:block;font:700 28px/1 "IBM Plex Sans Condensed",sans-serif}
+.meta span{font-size:14px;color:#cfe0d7}
+.sheet{background:#fbfcfb;color:#16191a;border-radius:8px;padding:18px;box-shadow:0 2px 0 #0a2219,0 14px 30px -18px #000}
+.sheet h3{font-size:17px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.total{font:700 clamp(40px,6vw,60px)/1 "IBM Plex Sans Condensed",sans-serif;color:#c8302a;white-space:nowrap}
+.total small{font-size:.4em;color:#5b6461}
+.grow{display:grid;grid-template-columns:7.5em minmax(0,1fr) 4.2em;gap:10px;align-items:center;padding:6px 0;border-top:1px dashed #cfd6d2;font-size:14px}
+.bub{display:flex;flex-wrap:wrap;gap:4px}
+.bub i{width:16px;height:16px;border-radius:50%;border:1.5px solid #9aa7a2;display:block}
+.bub i.a{background:#9aa7a2}.bub i.y{background:#1b7a49;border-color:#1b7a49}.bub i.n{background:#fff;border-color:#c8302a;box-shadow:inset 0 0 0 3px #c8302a}
+.bar{height:12px;background:#e6ebe8;border-radius:6px;overflow:hidden}.bar b{display:block;height:100%;background:#1b7a49;width:0;transition:width .4s}
+.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.grade{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-top:10px;font-size:14px;color:#3b4441}
+nav{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--rule)}
+nav .wrap{display:flex;gap:4px;overflow-x:auto;padding:0 max(5vw,16px)}
+nav a{flex:none;padding:14px 12px;color:var(--ink);text-decoration:none;font-weight:600;font-size:15px;border-bottom:3px solid transparent}
+nav a:hover,nav a:focus-visible{border-color:var(--red);outline:none}
+.lead{color:var(--mute);margin-bottom:22px}
+.cards{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px}
+.card{background:var(--panel);border:1px solid var(--rule);border-radius:8px;padding:18px}
+.card ul{padding-left:18px;margin:6px 0 10px}.card li{margin-bottom:4px}
+.tag{display:inline-block;font-size:13px;font-weight:600;padding:2px 8px;border-radius:99px;background:var(--board);color:var(--boardink);margin-bottom:8px}
+.tag.alt{background:var(--red);color:#fff}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:left;padding:8px 10px;border-bottom:1px solid var(--rule);vertical-align:top}
+th{font-weight:600;color:var(--mute)}
+.sec{border-top:1px solid var(--rule)}
+.shead{display:flex;justify-content:space-between;align-items:end;gap:16px;flex-wrap:wrap;margin-bottom:14px}
+.q{display:grid;grid-template-columns:2.4em minmax(0,1fr);gap:8px;padding:16px 0;border-top:1px solid var(--rule)}
+.q>b{font:700 18px "IBM Plex Sans Condensed",sans-serif}
+.pts{color:var(--mute);font-size:14px;white-space:nowrap}
+.opts{display:grid;gap:6px;margin-top:6px}
+.opts label{display:flex;gap:10px;align-items:flex-start;padding:8px 10px;border:1px solid var(--rule);border-radius:6px;cursor:pointer;min-height:44px}
+.opts label:hover{border-color:var(--mute)}
+.opts input{margin-top:4px;accent-color:var(--board);width:18px;height:18px;flex:none}
+.opts label.right{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 10%,transparent)}
+.opts label.wrong{border-color:var(--red);background:color-mix(in srgb,var(--red) 10%,transparent)}
+textarea,input[type=text]{width:100%;font:16px/1.4 "IBM Plex Mono",monospace;padding:10px;border:1px solid var(--mute);border-radius:6px;background:var(--bg);color:var(--ink)}
+textarea:focus,input:focus,button:focus-visible{outline:3px solid color-mix(in srgb,var(--red) 55%,transparent);outline-offset:1px}
+.fb{margin-top:8px;font-size:15px;padding:8px 10px;border-left:3px solid var(--mute);background:var(--panel);display:none}
+.done .fb{display:block}
+.fb.y{border-color:var(--ok)}.fb.n{border-color:var(--red)}
+.fb b.y{color:var(--ok)}.fb b.n{color:var(--red)}
+button{font:600 15px "IBM Plex Sans",sans-serif;min-height:44px;padding:10px 16px;border-radius:6px;border:1px solid var(--board);background:var(--board);color:var(--boardink);cursor:pointer}
+button.ghost{background:transparent;color:var(--ink);border-color:var(--rule)}
+button:hover{filter:brightness(1.12)}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:14px}
+.score{font:700 22px "IBM Plex Sans Condensed",sans-serif;white-space:nowrap}
+.prob{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:24px;padding:24px 0;border-top:1px solid var(--rule)}
+.prob ol,.prob ul{padding-left:20px;margin:6px 0 10px}
+.rub label{display:grid;grid-template-columns:22px minmax(0,1fr) 3em;gap:8px;align-items:start;padding:8px 0;border-bottom:1px dashed var(--rule);cursor:pointer;min-height:44px}
+.rub input{width:18px;height:18px;margin-top:3px;accent-color:var(--ok)}
+details{margin-top:10px;border:1px solid var(--rule);border-radius:6px;padding:4px 12px}
+summary{cursor:pointer;font-weight:600;padding:8px 0;min-height:44px;display:flex;align-items:center}
+.note{font-size:14px;color:var(--mute)}
+footer{color:var(--mute);font-size:14px}
+@media(max-width:900px){.cover .wrap,.prob{grid-template-columns:minmax(0,1fr)}.cards{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+@media(max-width:600px){.cards{grid-template-columns:minmax(0,1fr)}.meta b{font-size:22px}.grow{grid-template-columns:5.6em minmax(0,1fr) 3.8em}.bub i{width:13px;height:13px}table{font-size:13px}th,td{padding:6px 4px}.stack thead{display:none}.stack tr{display:grid;padding-block:8px;border-bottom:1px solid var(--rule)}.stack td{border:0;display:flex;gap:10px}.stack td::before{content:attr(data-l);flex:0 0 6.5em;color:var(--mute);font-weight:600}}
+@media(prefers-reduced-motion:reduce){.bar b{transition:none}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<header class="cover band">
+  <div class="wrap">
+    <div>
+      <h1>ITE 111 & ITE 12 finals reviewer and mock exam</h1>
+      <p style="margin-top:14px">Covers the current finals coverage of both courses: looping, functions (including recursion for ITE 12), and arrays and strings. Read the reviewer, take the written exam, then write the coding problems by hand or in your IDE.</p>
+      <div class="meta">
+        <div><b>100</b><span>Written: 3 ITE 111 sections + 1 ITE 12 section</span></div>
+        <div><b>200</b><span>Coding: 5 problems, 40 points each</span></div>
+        <div><b>3 hrs</b><span>Suggested time: 1 hr written, 2 hrs coding</span></div>
+      </div>
+    </div>
+    <div class="sheet" aria-label="Score sheet">
+      <h3><span>Score sheet</span><span id="ans" class="note"></span></h3>
+      <div class="total"><span id="tot">0</span><small> / 300</small></div>
+      <div id="rows"></div>
+      <div class="grade"><span id="pct">0.0%</span><span id="eq">Grade equivalent appears once you check answers</span></div>
+    </div>
+  </div>
+</header>
+
+<nav aria-label="Sections"><div class="wrap">
+  <a href="#reviewer">Reviewer</a><a href="#written">Written exam · 100</a><a href="#coding">Coding exam · 200</a><a href="#results">Results</a>
+</div></nav>
+
+<main>
+<section id="reviewer" class="band"><div class="wrap">
+  <h2>Reviewer: what you must know cold</h2>
+  <p class="lead">One card per topic. ITE 12-only items (recursion, 2D arrays, loop optimization) are marked.</p>
+  <div class="cards">
+    <div class="card">
+      <span class="tag">Topic 6 · Looping</span>
+      <h3>Phases of a loop</h3>
+      <ul>
+        <li><b>Initialization</b> sets the control variable once.</li>
+        <li><b>Condition</b> is tested before each pass (<code>while</code>, <code>for</code>) or after (<code>do-while</code>).</li>
+        <li><b>Body</b> is the repeated work.</li>
+        <li><b>Update</b> moves the variable toward ending. Forget it and the loop is infinite.</li>
+      </ul>
+<pre>for (i = 1; i &lt;= 5; i++)   /* counter-controlled */
+while (x != -1) { ... }     /* sentinel-controlled */
+do { ... } while (ch == 'y'); /* runs at least once */</pre>
+      <ul>
+        <li><code>break</code> leaves the nearest loop only; <code>continue</code> jumps to the update/condition.</li>
+        <li>Nested loop work = outer passes × inner passes.</li>
+        <li>Traps: <code>for(...);</code> stray semicolon, <code>while(x = 5)</code>, off-by-one <code>&lt;=</code>.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <span class="tag">Topic 7 · Functions</span>
+      <h3>Modular programs</h3>
+      <ul>
+        <li>Modularization splits a problem into small, testable, reusable functions.</li>
+        <li><b>Prototype</b> before <code>main</code>: <code>int add(int a, int b);</code></li>
+        <li><code>void</code> functions perform a task; value-returning functions use <code>return</code>.</li>
+        <li><b>Pass by value</b>: the function gets a copy; the caller's variable never changes.</li>
+        <li><b>Local</b>: lives during the call. <b>Global</b>: declared outside all functions. <b>static local</b>: keeps its value between calls.</li>
+        <li>A local variable with the same name hides (shadows) the global one.</li>
+      </ul>
+<pre>int square(int x) { return x * x; }   /* definition */
+y = square(n);   /* n = argument, x = parameter */</pre>
+      <span class="tag alt">ITE 12</span>
+      <ul>
+        <li><b>Recursion</b>: a function that calls itself. Needs a <b>base case</b> and a step that moves toward it.</li>
+        <li>No base case → infinite calls → stack overflow.</li>
+        <li>Iteration is usually faster and lighter; recursion fits self-similar problems (factorial, digits, sums).</li>
+      </ul>
+    </div>
+    <div class="card">
+      <span class="tag">Topic 8 · Arrays & strings</span>
+      <h3>Indexed data</h3>
+      <ul>
+        <li><code>int a[5];</code> valid indices are 0 to 4. <code>a[5]</code> is out of bounds and not caught by the compiler.</li>
+        <li>Partial initializer <code>{1, 2}</code> fills the rest with 0.</li>
+        <li>Pass arrays to functions with their size: <code>int sum(int a[], int n)</code>.</li>
+        <li>A string is a <code>char</code> array ending in <code>'\0'</code>; <code>char s[10]</code> holds at most 9 characters.</li>
+        <li><code>scanf("%s")</code> stops at a space; use <code>fgets(s, sizeof s, stdin)</code> for a whole line.</li>
+        <li>Never <code>s1 = s2</code> or <code>s1 == s2</code> for strings: use <code>strcpy</code> and <code>strcmp</code>.</li>
+      </ul>
+      <span class="tag alt">ITE 12</span>
+      <ul>
+        <li><code>int m[3][4];</code> 3 rows × 4 columns = 12 elements, visited with nested loops.</li>
+        <li>2D parameters must give the column size: <code>void f(int m[][4], int rows)</code>.</li>
+        <li>Optimize loops: compute <code>strlen</code> once, <code>break</code> early, test divisors only up to √n.</li>
+      </ul>
+    </div>
+  </div>
+  <h3 style="margin-top:28px">string.h and ctype.h at a glance</h3>
+  <div class="scroll"><table class="stack">
+    <thead><tr><th>Function</th><th>What it does</th><th>Example → result</th></tr></thead>
+    <tbody>
+      <tr><td><code>strlen(s)</code></td><td>Characters before <code>'\0'</code></td><td><code>strlen("Hello")</code> → 5</td></tr>
+      <tr><td><code>strcpy(d, s)</code></td><td>Copies s into d (d must be big enough)</td><td>d becomes <code>"Hello"</code></td></tr>
+      <tr><td><code>strncpy(d, s, n)</code></td><td>Copies at most n characters; may leave no <code>'\0'</code></td><td><code>strncpy(d, "Hello", 3)</code> → <code>"Hel"</code> + you add <code>'\0'</code></td></tr>
+      <tr><td><code>strcat(d, s)</code></td><td>Appends s to the end of d</td><td><code>"Loop"</code> + <code>"Hole"</code> → <code>"LoopHole"</code></td></tr>
+      <tr><td><code>strcmp(a, b)</code></td><td>0 if equal, negative if a comes first, positive if after</td><td><code>strcmp("cat", "car")</code> → positive</td></tr>
+      <tr><td><code>toupper / tolower</code></td><td>Converts one character (<code>ctype.h</code>)</td><td><code>toupper('a')</code> → <code>'A'</code></td></tr>
+      <tr><td><code>isalpha / isdigit / isspace</code></td><td>Tests one character (<code>ctype.h</code>)</td><td><code>isdigit('7')</code> → non-zero</td></tr>
+    </tbody>
+  </table></div>
+</div></section>
+
+<section id="written" class="band sec"><div class="wrap">
+  <h2>Written exam · 100 points</h2>
+  <p class="lead">Four sections of 25 points: 10 multiple choice (1 pt each) and 5 output-tracing items (3 pts each). For tracing, type exactly what the program prints; spacing and line breaks are ignored when checking. Press <b>Check section</b> when done.</p>
+  <div id="sections"></div>
+</div></section>
+
+<section id="coding" class="band sec"><div class="wrap">
+  <h2>Coding exam · 200 points</h2>
+  <p class="lead">Five problems at 40 points each: four ITE 111 problems (one per topic) and one ITE 12 problem. Write and run each program in your compiler, then open the model solution and tick only the rubric items your own code fully meets. Your draft below is kept in this browser.</p>
+  <div id="probs"></div>
+</div></section>
+
+<section id="results" class="band sec"><div class="wrap">
+  <h2>Results</h2>
+  <div class="scroll"><table>
+    <thead><tr><th>Part</th><th class="num">Score</th><th class="num">Max</th><th class="num">%</th></tr></thead>
+    <tbody id="res"></tbody>
+  </table></div>
+  <p class="note" style="margin-top:10px">Grade equivalent uses the course syllabus table: 97–100 = 1.0, 93–96 = 1.25, 89–92 = 1.5, 85–88 = 1.75, 80–84 = 2.0, 75–79 = 2.25, 70–74 = 2.5, 65–69 = 2.75, 60–64 = 3.0, below 60 = 5.0.</p>
+  <div class="row"><button class="ghost" id="reset">Clear all answers and start over</button><span id="rmsg" class="note"></span></div>
+  <footer style="margin-top:28px">Student-made practice material based on the published ITE 111 and ITE 12 syllabi. Not an official exam.</footer>
+</div></section>
+</main>
+
+<script>
+{
+const R = String.raw;
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm = s => String(s).replace(/\s+/g, ' ').trim().toLowerCase();
+
+const SECTIONS = [
+{id:'s1', name:'I', course:'ITE 111', title:'Looping', items:[
+ {q:'Which loop always runs its body at least once?', o:['for','while','do-while','A nested for loop'], a:2, why:'do-while tests its condition after the body.'},
+ {q:'The four parts of a loop are initialization, condition, body, and…', o:['declaration','update','termination','prototype'], a:1, why:'The update (increment or decrement) moves the loop toward ending.'},
+ {q:'How many times does the body of <code>for (i = 0; i &lt; 10; i += 3)</code> run?', o:['3','4','9','10'], a:1, why:'i takes 0, 3, 6, 9: four passes.'},
+ {q:'What does <code>while (x = 5) { ... }</code> do, if the body never breaks?', o:['Compares x with 5','Causes a syntax error','Loops forever, because the assignment gives 5 (true)','Runs exactly once'], a:2, why:'= assigns; the expression value 5 is non-zero, so the condition is always true.'},
+ {q:'A <code>break</code> inside the inner loop of a nested loop…', o:['ends the whole program','exits only the inner loop','exits both loops','skips one inner pass'], a:1, why:'break leaves only the nearest enclosing loop.'},
+ {q:'In a <code>for</code> loop, <code>continue</code> jumps to…', o:['the initialization','the update expression, then the condition','the statement after the loop','the start of main'], a:1, why:'continue skips the rest of the body; the update still runs.'},
+ {q:'Which loop fits best when the number of repetitions is known in advance?', o:['for','do-while','while with a sentinel','goto'], a:0, why:'Counter-controlled repetition is what for is designed for.'},
+ {q:'A loop that keeps reading values until the user enters −1 is called…', o:['counter-controlled','sentinel-controlled','nested','recursive'], a:1, why:'−1 is a sentinel: a special value that signals the end of input.'},
+ {q:'What is <code>for (;;)</code>?', o:['A syntax error','A loop that never runs','An infinite loop','A loop that runs once'], a:2, why:'An empty condition counts as true.'},
+ {q:'What is the effect of <code>for (i = 0; i &lt; 5; i++);</code> followed by <code>printf("%d", i);</code>?', o:['Prints 01234','Prints 5 once','Prints 5 five times','Compile error'], a:1, why:'The stray semicolon is an empty body; the loop ends with i = 5, then printf runs once.'},
+ {t:'tr', code:R`int i, sum = 0;
+for (i = 1; i <= 10; i++) {
+    if (i % 3 == 0) continue;
+    sum += i;
+}
+printf("%d", sum);`, a:['37'], why:'1 to 10 sums to 55; skipping 3, 6 and 9 removes 18.'},
+ {t:'tr', code:R`int n = 5;
+while (n > 0) {
+    printf("%d ", n);
+    n -= 2;
+}`, a:['5 3 1'], why:'n goes 5, 3, 1, then −1 stops the loop.'},
+ {t:'tr', code:R`int x = 10;
+do {
+    printf("%d", x);
+    x++;
+} while (x < 5);`, a:['10'], why:'The body runs once before 11 < 5 is tested.'},
+ {t:'tr', code:R`int i, j;
+for (i = 1; i <= 3; i++) {
+    for (j = 1; j <= i; j++)
+        printf("%d", j);
+    printf("\n");
+}`, a:['1 12 123'], why:'Row i prints 1 up to i: 1, 12, 123 on separate lines.'},
+ {t:'tr', code:R`int i, j, count = 0;
+for (i = 0; i < 4; i++)
+    for (j = i; j < 4; j++)
+        count++;
+printf("%d", count);`, a:['10'], why:'Inner passes are 4 + 3 + 2 + 1.'}
+]},
+{id:'s2', name:'II', course:'ITE 111', title:'Functions', items:[
+ {q:'The main benefit of modularization is that it…', o:['makes the program run faster','breaks a program into smaller, reusable, testable parts','removes the need for variables','avoids using main'], a:1, why:'Modules are easier to write, test, reuse and maintain.'},
+ {q:'A function that returns no value is declared with the return type…', o:['int','null','void','empty'], a:2, why:'void means no value is returned.'},
+ {q:'What does the prototype <code>int add(int, int);</code> tell the compiler?', o:['The function body','The name, return type and parameter types before use','That add is a global variable','The values of the parameters'], a:1, why:'A prototype declares the interface so calls can be checked.'},
+ {q:'In pass by value, changing a parameter inside the function…', o:['changes the caller’s variable too','does not affect the caller’s variable','causes an error','changes all global variables'], a:1, why:'The function works on a copy.'},
+ {q:'A variable declared inside a function (not static) is…', o:['global','local, existing only during the call','shared by every function','kept between calls'], a:1, why:'Ordinary locals are created at each call and destroyed on return.'},
+ {q:'A <code>static</code> local variable…', o:['is reset at every call','keeps its value between calls','can be used by any function','cannot be changed'], a:1, why:'static gives the local a lifetime of the whole program.'},
+ {q:'A global variable is…', o:['declared inside main','declared outside all functions and visible to the functions after it','only visible in one function','always constant'], a:1, why:'File-scope variables are visible from their declaration on.'},
+ {q:'In <code>area = compute(l, w);</code>, l and w are…', o:['formal parameters','actual arguments','prototypes','return values'], a:1, why:'Values in the call are arguments; names in the definition are parameters.'},
+ {q:'Which is a valid call to <code>void greet(void);</code>?', o:['x = greet();','greet;','greet();','void greet();'], a:2, why:'A void function is called as a statement with ().'},
+ {q:'What is wrong with <code>int square(int x) { x * x; }</code>?', o:['Nothing','It needs a void return type','It has no return statement, so the result is undefined','Parameters cannot be multiplied'], a:2, why:'The product is computed and discarded; nothing is returned.'},
+ {t:'tr', code:R`void change(int a) {
+    a = a * 2;
+    printf("%d ", a);
+}
+int main(void) {
+    int a = 7;
+    change(a);
+    printf("%d", a);
+    return 0;
+}`, a:['14 7'], why:'Pass by value: main’s a stays 7.'},
+ {t:'tr', code:R`void counter(void) {
+    static int c = 0;
+    int d = 0;
+    c++; d++;
+    printf("%d%d ", c, d);
+}
+int main(void) {
+    counter(); counter(); counter();
+    return 0;
+}`, a:['11 21 31'], why:'c keeps counting (static); d restarts at 0 each call.'},
+ {t:'tr', code:R`int x = 5;
+void show(void) { printf("%d ", x); }
+int main(void) {
+    int x = 9;
+    show();
+    printf("%d", x);
+    return 0;
+}`, a:['5 9'], why:'show sees the global x; main’s local x hides the global inside main.'},
+ {t:'tr', code:R`int f(int n) { return n * n - 1; }
+int main(void) {
+    printf("%d", f(f(2)));
+    return 0;
+}`, a:['8'], why:'f(2) = 3, then f(3) = 8.'},
+ {t:'tr', code:R`int addUp(int n) {
+    int i, s = 0;
+    for (i = 1; i <= n; i++) s += i;
+    return s;
+}
+int main(void) {
+    printf("%d %d", addUp(4), addUp(addUp(2)));
+    return 0;
+}`, a:['10 6'], why:'addUp(4) = 10; addUp(2) = 3 and addUp(3) = 6.'}
+]},
+{id:'s3', name:'III', course:'ITE 111', title:'Arrays and strings', items:[
+ {q:'For <code>int a[5];</code> the valid indices are…', o:['1 to 5','0 to 5','0 to 4','1 to 4'], a:2, why:'C arrays start at index 0.'},
+ {q:'<code>char name[10];</code> can safely hold a string of at most…', o:['10 characters','9 characters','11 characters','unlimited characters'], a:1, why:'One element is needed for the terminating \'\\0\'.'},
+ {q:'Every C string ends with…', o:['\'\\n\'','a space','\'\\0\' (the null character)','EOF'], a:2, why:'String functions stop at \'\\0\'.'},
+ {q:'Which header declares <code>strlen</code>, <code>strcpy</code> and <code>strcmp</code>?', o:['&lt;stdio.h&gt;','&lt;string.h&gt;','&lt;ctype.h&gt;','&lt;math.h&gt;'], a:1, why:'The string functions are in string.h.'},
+ {q:'<code>strcmp("apple", "banana")</code> returns…', o:['0','a negative value','a positive value','the length difference'], a:1, why:'"apple" comes before "banana", so the result is negative.'},
+ {q:'Which correctly copies s2 into s1?', o:['s1 = s2;','strcpy(s1, s2);','strcpy(s2, s1);','s1 == s2;'], a:1, why:'Arrays cannot be assigned; strcpy(destination, source).'},
+ {q:'After <code>int a[5] = {1, 2};</code> the value of <code>a[3]</code> is…', o:['2','garbage','0','1'], a:2, why:'Missing initializers are set to 0.'},
+ {q:'Which reads a full line, spaces included, without overflowing s?', o:['scanf("%s", s);','fgets(s, sizeof s, stdin);','getchar(s);','gets(s);'], a:1, why:'fgets respects the buffer size; %s stops at whitespace and gets is unsafe.'},
+ {q:'<code>strcat(s1, s2)</code>…', o:['compares s1 and s2','appends s2 to the end of s1','copies s1 into s2','returns the total length'], a:1, why:'strcat concatenates onto the destination.'},
+ {q:'Reading <code>a[5]</code> when <code>int a[5];</code>…', o:['returns 0','is a compile error','is out of bounds: undefined behavior','reads a[4]'], a:2, why:'C does not check bounds; the behavior is undefined.'},
+ {t:'tr', code:R`int a[] = {4, 8, 15, 16, 23, 42};
+int i, s = 0;
+for (i = 0; i < 6; i += 2) s += a[i];
+printf("%d", s);`, a:['42'], why:'Indices 0, 2, 4: 4 + 15 + 23.'},
+ {t:'tr', code:R`char s[20] = "Loop";
+strcat(s, "Hole");
+printf("%s %d", s, (int)strlen(s));`, a:['LoopHole 8'], why:'strcat appends; the new length is 8.'},
+ {t:'tr', code:R`int a[5] = {1, 2, 3, 4, 5};
+int i, t;
+for (i = 0; i < 5 / 2; i++) {
+    t = a[i]; a[i] = a[4 - i]; a[4 - i] = t;
+}
+for (i = 0; i < 5; i++) printf("%d", a[i]);`, a:['54321'], why:'Swapping the ends inward reverses the array; 5 / 2 is 2 swaps.'},
+ {t:'tr', code:R`char w[] = "banana";
+int i, c = 0;
+for (i = 0; w[i] != '\0'; i++)
+    if (w[i] == 'a') c++;
+printf("%d", c);`, a:['3'], why:'b-a-n-a-n-a has three a’s.'},
+ {t:'tr', code:R`char s[] = "C-Lang";
+int i;
+for (i = strlen(s) - 1; i >= 0; i--)
+    printf("%c", s[i]);`, a:['gnaL-C'], why:'The loop prints the characters last to first.'}
+]},
+{id:'s4', name:'IV', course:'ITE 12', title:'Loops, functions, recursion, arrays and strings', items:[
+ {q:'Every recursive function must have…', o:['a global variable','a base case that stops the calls','a loop inside it','a void return type'], a:1, why:'Without a base case the calls never end.'},
+ {q:'A recursive function with no reachable base case will…', o:['return 0','run once','keep calling itself until the stack overflows','be rejected by the compiler'], a:2, why:'Each call uses stack memory until it runs out.'},
+ {q:'How many elements does <code>int m[3][4];</code> hold?', o:['7','12','20','34'], a:1, why:'3 rows × 4 columns.'},
+ {q:'The element in the 2nd row, 3rd column of m is…', o:['m[2][3]','m[1][2]','m[3][2]','m[2][1]'], a:1, why:'Indices are zero-based: row 1, column 2.'},
+ {q:'When passing a 2D array to a function, you must give…', o:['both sizes','the number of rows','the number of columns','no sizes'], a:2, why:'e.g. void f(int m[][4], int rows): the column size locates each row.'},
+ {q:'For very large n, which is usually lighter on memory?', o:['Recursion','Iteration','Both are always equal','Neither works'], a:1, why:'A loop uses one frame; recursion adds a stack frame per call.'},
+ {q:'<code>strncpy(d, s, n)</code>…', o:['copies at most n characters and may not add \'\\0\'','always adds \'\\0\'','compares n characters','appends n characters'], a:0, why:'If s is n characters or longer, you must terminate d yourself.'},
+ {q:'<code>toupper()</code> and <code>isdigit()</code> are declared in…', o:['&lt;string.h&gt;','&lt;stdlib.h&gt;','&lt;ctype.h&gt;','&lt;stdio.h&gt;'], a:2, why:'Character tests and conversions live in ctype.h.'},
+ {q:'Why move <code>strlen(s)</code> out of <code>for (i = 0; i &lt; strlen(s); i++)</code>?', o:['strlen changes the string','The length is recomputed every pass, wasting time','strlen cannot be used in a condition','It makes the loop skip the last character'], a:1, why:'Store it once: int len = strlen(s); then loop to len.'},
+ {q:'The best optimization for a prime check of n is to…', o:['test every number from 2 to n','test divisors only up to √n and stop at the first divisor','use recursion','use a 2D array'], a:1, why:'Any factor larger than √n pairs with one smaller than √n; break ends early.'},
+ {t:'tr', code:R`int fact(int n) {
+    if (n <= 1) return 1;
+    return n * fact(n - 1);
+}
+int main(void) {
+    printf("%d", fact(5));
+    return 0;
+}`, a:['120'], why:'5 × 4 × 3 × 2 × 1.'},
+ {t:'tr', code:R`void countdown(int n) {
+    if (n == 0) return;
+    printf("%d ", n);
+    countdown(n - 1);
+    printf("%d ", n);
+}
+int main(void) {
+    countdown(3);
+    return 0;
+}`, a:['3 2 1 1 2 3'], why:'The first printf runs on the way down, the second on the way back up.'},
+ {t:'tr', code:R`int m[2][3] = {{1, 2, 3}, {4, 5, 6}};
+int i, j, s = 0;
+for (i = 0; i < 2; i++)
+    for (j = 0; j < 3; j++)
+        if (i != j) s += m[i][j];
+printf("%d", s);`, a:['15'], why:'Total 21 minus m[0][0] = 1 and m[1][1] = 5.'},
+ {t:'tr', code:R`int sumDigits(int n) {
+    if (n < 10) return n;
+    return n % 10 + sumDigits(n / 10);
+}
+int main(void) {
+    printf("%d", sumDigits(4096));
+    return 0;
+}`, a:['19'], why:'6 + 9 + 0 + 4.'},
+ {t:'tr', code:R`char a[20] = "cat", b[20] = "car";
+if (strcmp(a, b) > 0) strcpy(b, a);
+else strcpy(a, b);
+printf("%s %s", a, b);`, a:['cat cat'], why:'\'t\' > \'r\', so strcmp is positive and a is copied into b.'}
+]}
+];
+
+const PROBS = [
+{id:'p1', course:'ITE 111', topic:'Looping', title:'Digit analyzer', task:`<p>Write a program that repeatedly asks for a positive integer until the user enters <b>0</b> (sentinel). For each valid number, print its number of digits, the sum of its digits, its reverse, and whether it is a palindrome. Reject negative numbers with a message and ask again. At the end, print how many numbers were analyzed.</p>
+<ul><li>Use a sentinel-controlled outer loop and a <code>while</code> loop that extracts digits with <code>%</code> and <code>/</code>.</li><li>Do not use arrays or strings for the digits.</li></ul>`,
+ sample:`Enter a positive integer (0 to stop): 1221
+Digits: 4 | Sum: 6 | Reverse: 1221 | Palindrome: YES
+Enter a positive integer (0 to stop): 507
+Digits: 3 | Sum: 12 | Reverse: 705 | Palindrome: NO
+Enter a positive integer (0 to stop): -8
+Invalid input. Try again.
+Enter a positive integer (0 to stop): 0
+Numbers analyzed: 2`,
+ rub:[['Sentinel loop stops on 0 and repeats otherwise',8],['Digit extraction loop gives correct digit count and sum',10],['Correct reverse and palindrome result',8],['Negative input rejected without being counted',5],['Counter and final summary line',4],['Readable names, indentation, comments',5]],
+ sol:R`#include <stdio.h>
+
+int main(void) {
+    int n, temp, d, digits, sum, rev, analyzed = 0;
+
+    while (1) {
+        printf("Enter a positive integer (0 to stop): ");
+        scanf("%d", &n);
+        if (n == 0) break;                    /* sentinel */
+        if (n < 0) {                          /* validation */
+            printf("Invalid input. Try again.\n");
+            continue;
+        }
+        temp = n; digits = 0; sum = 0; rev = 0;
+        while (temp > 0) {                    /* peel off the last digit */
+            d = temp % 10;
+            digits++;
+            sum += d;
+            rev = rev * 10 + d;
+            temp /= 10;
+        }
+        printf("Digits: %d | Sum: %d | Reverse: %d | Palindrome: %s\n",
+               digits, sum, rev, (rev == n) ? "YES" : "NO");
+        analyzed++;
+    }
+    printf("Numbers analyzed: %d\n", analyzed);
+    return 0;
+}`},
+{id:'p2', course:'ITE 111', topic:'Functions', title:'Grade equivalent calculator', task:`<p>Read three scores (prelim, midterm, final), each 0–100. Compute the weighted average (30% prelim, 30% midterm, 40% final), convert it to the numerical grade from the syllabus table (≥97 → 1.0 … ≥60 → 3.0, below 60 → 5.0), and print a report with PASSED or FAILED.</p>
+<p>Required functions, all declared with prototypes and using pass by value:</p>
+<ul><li><code>int isValid(float score)</code> returns 1 if 0–100.</li><li><code>float readScore(char label[])</code> keeps asking until the score is valid.</li><li><code>float getAverage(float p, float m, float f)</code></li><li><code>float toNumerical(float pct)</code> uses an if–else-if ladder.</li><li><code>void printReport(float avg, float grade)</code></li></ul>`,
+ sample:`Enter prelim score: 85
+Enter midterm score: 90
+Enter final score: 105
+Score must be 0-100. Enter final score: 78
+Weighted average: 83.70
+Numerical grade : 2.00
+Remarks         : PASSED`,
+ rub:[['getAverage applies 30/30/40 correctly',8],['toNumerical returns every value of the table correctly',10],['isValid and the re-ask loop in readScore',7],['printReport is void and prints PASSED/FAILED correctly',5],['Prototypes present; main only calls functions and passes values',5],['Readable names, indentation, comments',5]],
+ sol:R`#include <stdio.h>
+
+/* Function prototypes */
+int   isValid(float score);
+float readScore(char label[]);
+float getAverage(float p, float m, float f);
+float toNumerical(float pct);
+void  printReport(float avg, float grade);
+
+int main(void) {
+    float p = readScore("prelim");
+    float m = readScore("midterm");
+    float f = readScore("final");
+    float avg = getAverage(p, m, f);
+    printReport(avg, toNumerical(avg));
+    return 0;
+}
+
+int isValid(float score) {
+    return score >= 0 && score <= 100;
+}
+
+float readScore(char label[]) {
+    float s;
+    printf("Enter %s score: ", label);
+    scanf("%f", &s);
+    while (!isValid(s)) {
+        printf("Score must be 0-100. Enter %s score: ", label);
+        scanf("%f", &s);
+    }
+    return s;
+}
+
+float getAverage(float p, float m, float f) {
+    return p * 0.30f + m * 0.30f + f * 0.40f;
+}
+
+float toNumerical(float pct) {
+    if (pct >= 97)      return 1.00f;
+    else if (pct >= 93) return 1.25f;
+    else if (pct >= 89) return 1.50f;
+    else if (pct >= 85) return 1.75f;
+    else if (pct >= 80) return 2.00f;
+    else if (pct >= 75) return 2.25f;
+    else if (pct >= 70) return 2.50f;
+    else if (pct >= 65) return 2.75f;
+    else if (pct >= 60) return 3.00f;
+    else                return 5.00f;
+}
+
+void printReport(float avg, float grade) {
+    printf("Weighted average: %.2f\n", avg);
+    printf("Numerical grade : %.2f\n", grade);
+    printf("Remarks         : %s\n", (grade <= 3.0f) ? "PASSED" : "FAILED");
+}`},
+{id:'p3', course:'ITE 111', topic:'One-dimensional arrays', title:'Quiz score board', task:`<p>Ask how many scores to enter (1–50, re-ask if out of range) and store them in an array. Then print the highest, lowest and average, how many scores are above the average, and the scores in reverse order. Finally, ask for a score to search for and print every position (1-based) where it appears, or <code>Not found</code>.</p>
+<ul><li>Write at least <code>findMax</code>, <code>findMin</code> and <code>average</code> as functions that take <code>(int a[], int n)</code>.</li></ul>`,
+ sample:`How many scores (1-50)? 6
+Score 1: 18
+Score 2: 25
+Score 3: 12
+Score 4: 25
+Score 5: 20
+Score 6: 9
+Highest: 25  Lowest: 9  Average: 18.17
+Above average: 3
+Reversed: 9 20 25 12 25 18
+Search for: 25
+Found at position(s): 2 4`,
+ rub:[['Size validated (1–50) and scores read into the array',6],['Correct highest and lowest',8],['Correct average (float division) and above-average count',8],['Reverse order display',5],['Search prints every position, or Not found',7],['Functions take the array and its size as parameters',3],['Readable names, indentation, comments',3]],
+ sol:R`#include <stdio.h>
+#define MAX 50
+
+float average(int a[], int n);
+int   findMax(int a[], int n);
+int   findMin(int a[], int n);
+
+int main(void) {
+    int scores[MAX], n, i, target, found = 0, above = 0;
+    float avg;
+
+    do {
+        printf("How many scores (1-%d)? ", MAX);
+        scanf("%d", &n);
+    } while (n < 1 || n > MAX);
+
+    for (i = 0; i < n; i++) {
+        printf("Score %d: ", i + 1);
+        scanf("%d", &scores[i]);
+    }
+
+    avg = average(scores, n);
+    for (i = 0; i < n; i++)
+        if (scores[i] > avg) above++;
+
+    printf("Highest: %d  Lowest: %d  Average: %.2f\n",
+           findMax(scores, n), findMin(scores, n), avg);
+    printf("Above average: %d\n", above);
+
+    printf("Reversed:");
+    for (i = n - 1; i >= 0; i--) printf(" %d", scores[i]);
+    printf("\n");
+
+    printf("Search for: ");
+    scanf("%d", &target);
+    for (i = 0; i < n; i++) {
+        if (scores[i] == target) {
+            if (!found) printf("Found at position(s):");
+            printf(" %d", i + 1);
+            found = 1;
+        }
+    }
+    printf(found ? "\n" : "Not found\n");
+    return 0;
+}
+
+float average(int a[], int n) {
+    int i, sum = 0;
+    for (i = 0; i < n; i++) sum += a[i];
+    return (float)sum / n;            /* cast avoids integer division */
+}
+
+int findMax(int a[], int n) {
+    int i, m = a[0];
+    for (i = 1; i < n; i++) if (a[i] > m) m = a[i];
+    return m;
+}
+
+int findMin(int a[], int n) {
+    int i, m = a[0];
+    for (i = 1; i < n; i++) if (a[i] < m) m = a[i];
+    return m;
+}`},
+{id:'p4', course:'ITE 111', topic:'Strings', title:'Text inspector', task:`<p>Read one line of text (it may contain spaces) and print: the number of vowels, consonants, digits and spaces; the number of words; the line in uppercase; and whether the letters alone form a palindrome, ignoring case, spaces, digits and punctuation.</p>
+<ul><li>Use <code>fgets</code> and remove the trailing newline.</li><li>Use <code>string.h</code> and <code>ctype.h</code> functions; write the word count and palindrome check as functions.</li></ul>`,
+ sample:`Enter a line of text: Never odd or even 2025
+Vowels: 6  Consonants: 8  Digits: 4  Spaces: 4
+Words: 5
+Uppercase: NEVER ODD OR EVEN 2025
+Letter palindrome: YES`,
+ rub:[['fgets used and trailing newline removed',5],['Correct vowel, consonant, digit and space counts',10],['Correct word count, including repeated spaces',6],['Uppercase copy ends with \\0 and prints correctly',6],['Palindrome check with two indices, skipping non-letters',8],['Functions, string.h/ctype.h use, readable style',5]],
+ sol:R`#include <stdio.h>
+#include <string.h>
+#include <ctype.h>
+
+int countWords(char s[]);
+int isLetterPalindrome(char s[]);
+
+int main(void) {
+    char text[200], upper[200];
+    int i, len, vowels = 0, consonants = 0, digits = 0, spaces = 0;
+
+    printf("Enter a line of text: ");
+    fgets(text, sizeof text, stdin);
+    len = strlen(text);
+    if (len > 0 && text[len - 1] == '\n') text[len - 1] = '\0';
+
+    for (i = 0; text[i] != '\0'; i++) {
+        char c = tolower(text[i]);
+        if (isalpha(c)) {
+            if (c == 'a' || c == 'e' || c == 'i' || c == 'o' || c == 'u')
+                vowels++;
+            else
+                consonants++;
+        } else if (isdigit(c)) {
+            digits++;
+        } else if (c == ' ') {
+            spaces++;
+        }
+        upper[i] = toupper(text[i]);
+    }
+    upper[i] = '\0';
+
+    printf("Vowels: %d  Consonants: %d  Digits: %d  Spaces: %d\n",
+           vowels, consonants, digits, spaces);
+    printf("Words: %d\n", countWords(text));
+    printf("Uppercase: %s\n", upper);
+    printf("Letter palindrome: %s\n", isLetterPalindrome(text) ? "YES" : "NO");
+    return 0;
+}
+
+int countWords(char s[]) {
+    int i, words = 0, inWord = 0;
+    for (i = 0; s[i] != '\0'; i++) {
+        if (isspace(s[i])) inWord = 0;
+        else if (!inWord) { inWord = 1; words++; }
+    }
+    return words;
+}
+
+int isLetterPalindrome(char s[]) {
+    int i = 0, j = strlen(s) - 1;
+    while (i < j) {
+        if (!isalpha(s[i]))      i++;
+        else if (!isalpha(s[j])) j--;
+        else if (tolower(s[i]) != tolower(s[j])) return 0;
+        else { i++; j--; }
+    }
+    return 1;
+}`},
+{id:'p5', course:'ITE 12', topic:'2D arrays + recursion', title:'Branch sales matrix', task:`<p>A store has 3 branches with sales for 4 quarters. Read the sales into <code>int sales[3][4]</code>, then print a table with each branch's total and each quarter's total, the grand total, the best branch and the best quarter. Finally, verify the best branch's total with a <b>recursive</b> function.</p>
+<ul><li>Functions: <code>readSales(int s[][4])</code>, <code>printTable(int s[][4])</code>, <code>rowTotal(int s[][4], int r)</code> (iterative), and <code>sumRec(int a[], int n)</code> (recursive, with a base case).</li><li>Above <code>sumRec</code>, write a 2–3 line comment on when you would choose iteration over recursion, and why.</li></ul>`,
+ sample:`Enter sales for Branch 1 (Q1-Q4): 120 95 130 110
+Enter sales for Branch 2 (Q1-Q4): 90 105 98 120
+Enter sales for Branch 3 (Q1-Q4): 150 140 125 160
+
+Branch    Q1    Q2    Q3    Q4   Total
+B1       120    95   130   110     455
+B2        90   105    98   120     413
+B3       150   140   125   160     575
+Total    360   340   353   390    1443
+
+Best branch : B3 (575)
+Best quarter: Q4 (390)
+Recursive check of B3 total: 575`,
+ rub:[['2D input with nested loops',6],['Table with correct row, column and grand totals, aligned',10],['Correct best branch and best quarter',6],['Recursive sumRec with a correct base case and recursive step',10],['2D parameters declared with the column size',4],['Comment justifying iteration vs recursion',4]],
+ sol:R`#include <stdio.h>
+#define B 3
+#define Q 4
+
+void readSales(int s[][Q]);
+void printTable(int s[][Q]);
+int  rowTotal(int s[][Q], int r);
+int  sumRec(int a[], int n);
+
+int main(void) {
+    int sales[B][Q], r, q, best = 0, bestQ = 0, colSum, bestCol = -1;
+
+    readSales(sales);
+    printTable(sales);
+
+    for (r = 1; r < B; r++)
+        if (rowTotal(sales, r) > rowTotal(sales, best)) best = r;
+
+    for (q = 0; q < Q; q++) {
+        colSum = 0;
+        for (r = 0; r < B; r++) colSum += sales[r][q];
+        if (colSum > bestCol) { bestCol = colSum; bestQ = q; }
+    }
+
+    printf("\nBest branch : B%d (%d)\n", best + 1, rowTotal(sales, best));
+    printf("Best quarter: Q%d (%d)\n", bestQ + 1, bestCol);
+    printf("Recursive check of B%d total: %d\n", best + 1, sumRec(sales[best], Q));
+    return 0;
+}
+
+void readSales(int s[][Q]) {
+    int r, q;
+    for (r = 0; r < B; r++) {
+        printf("Enter sales for Branch %d (Q1-Q4): ", r + 1);
+        for (q = 0; q < Q; q++) scanf("%d", &s[r][q]);
+    }
+}
+
+int rowTotal(int s[][Q], int r) {          /* iterative */
+    int q, t = 0;
+    for (q = 0; q < Q; q++) t += s[r][q];
+    return t;
+}
+
+void printTable(int s[][Q]) {
+    int r, q, col[Q] = {0}, grand = 0;
+    printf("\n%-6s", "Branch");
+    for (q = 0; q < Q; q++) printf("    Q%d", q + 1);
+    printf("%8s\n", "Total");
+    for (r = 0; r < B; r++) {
+        printf("B%-5d", r + 1);
+        for (q = 0; q < Q; q++) {
+            printf("%6d", s[r][q]);
+            col[q] += s[r][q];
+        }
+        printf("%8d\n", rowTotal(s, r));
+        grand += rowTotal(s, r);
+    }
+    printf("%-6s", "Total");
+    for (q = 0; q < Q; q++) printf("%6d", col[q]);
+    printf("%8d\n", grand);
+}
+
+/* Iteration (rowTotal) is the better everyday choice: no call overhead
+   and no risk of stack overflow for large n. Recursion is used here
+   because the sum is naturally "last element + sum of the rest". */
+int sumRec(int a[], int n) {
+    if (n == 0) return 0;                  /* base case */
+    return a[n - 1] + sumRec(a, n - 1);    /* move toward the base case */
+}`}
+];
+
+const KEY = 'ite111-12-mock-v1';
+let st = {ans:{}, chk:{}, rub:{}, code:{}};
+try { const s = JSON.parse(localStorage.getItem(KEY)); if (s) st = Object.assign(st, s); } catch (e) {}
+const hd = window.claude?.hot?.data; if (hd && hd.ans) st = Object.assign(st, hd);
+window.claude?.hot?.snapshot?.(() => st);
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {} };
+
+const ptsOf = it => it.t === 'tr' ? 3 : 1;
+const isRight = (it, v) => v === undefined || v === '' ? false : (it.t === 'tr' ? it.a.some(a => norm(a) === norm(v)) : Number(v) === it.a);
+
+document.getElementById('sections').innerHTML = SECTIONS.map(s => `
+<div class="sblock" id="${s.id}" style="margin-top:34px">
+  <div class="shead"><div><span class="tag${s.course === 'ITE 12' ? ' alt' : ''}">${s.course}</span><h3 style="font-size:24px">Section ${s.name} · ${s.title}</h3></div><span class="pts">25 points</span></div>
+  ${s.items.map((it, i) => {
+    const k = s.id + '-' + i;
+    const head = it.t === 'tr' ? `<p>What is the exact output? <span class="pts">· 3 pts</span></p><pre>${esc(it.code)}</pre>` : `<p>${it.q} <span class="pts">· 1 pt</span></p>`;
+    const body = it.t === 'tr'
+      ? `<textarea id="${k}" rows="2" data-k="${k}" aria-label="Output for item ${i + 1}" spellcheck="false"></textarea>`
+      : `<div class="opts">${it.o.map((o, j) => `<label id="${k}-l${j}"><input type="radio" name="${k}" value="${j}" data-k="${k}"><span>${String.fromCharCode(65 + j)}. ${o}</span></label>`).join('')}</div>`;
+    return `<div class="q" id="q-${k}"><b>${i + 1}</b><div>${head}${body}<div class="fb" id="fb-${k}"></div></div></div>`;
+  }).join('')}
+  <div class="row"><button data-check="${s.id}">Check section ${s.name}</button><button class="ghost" data-redo="${s.id}">Retake section</button><span class="score" id="sc-${s.id}"></span></div>
+</div>`).join('');
+
+document.getElementById('probs').innerHTML = PROBS.map((p, n) => `
+<article class="prob" id="${p.id}">
+  <div>
+    <span class="tag${p.course === 'ITE 12' ? ' alt' : ''}">${p.course} · ${p.topic}</span>
+    <h3 style="font-size:24px">Problem ${n + 1}. ${p.title} <span class="pts">· 40 pts</span></h3>
+    ${p.task}
+    <p style="margin-top:10px"><b>Sample run</b></p>
+    <pre>${esc(p.sample)}</pre>
+    <label for="code-${p.id}" class="note">Your draft (kept in this browser)</label>
+    <textarea id="code-${p.id}" rows="8" data-code="${p.id}" spellcheck="false" placeholder="#include &lt;stdio.h&gt;"></textarea>
+  </div>
+  <div>
+    <h3>Rubric</h3>
+    <div class="rub">${p.rub.map((r, j) => `<label><input type="checkbox" data-rub="${p.id}-${j}" data-p="${r[1]}"><span>${esc(r[0])}</span><span class="num">${r[1]}</span></label>`).join('')}</div>
+    <div class="row" style="justify-content:space-between"><span class="note">Tick only what your code fully meets.</span><span class="score" id="rs-${p.id}">0 / 40</span></div>
+    <details><summary>Model solution</summary>
+      <div class="row" style="margin-top:0"><button class="ghost" data-copy="${p.id}">Copy code</button><span class="note" id="cp-${p.id}"></span></div>
+      <pre>${esc(p.sol)}</pre>
+    </details>
+  </div>
+</article>`).join('');
+
+const equiv = pct => pct >= 97 ? '1.0' : pct >= 93 ? '1.25' : pct >= 89 ? '1.5' : pct >= 85 ? '1.75' : pct >= 80 ? '2.0' : pct >= 75 ? '2.25' : pct >= 70 ? '2.5' : pct >= 65 ? '2.75' : pct >= 60 ? '3.0' : '5.0';
+
+function secScore(s) {
+  return s.items.reduce((t, it, i) => t + (isRight(it, st.ans[s.id + '-' + i]) ? ptsOf(it) : 0), 0);
+}
+function probScore(p) {
+  return p.rub.reduce((t, r, j) => t + (st.rub[p.id + '-' + j] ? r[1] : 0), 0);
+}
+
+function paint() {
+  let answered = 0, total = 0, rows = [], res = [];
+  SECTIONS.forEach(s => {
+    const done = !!st.chk[s.id];
+    const sc = done ? secScore(s) : 0;
+    if (done) total += sc;
+    const bubs = s.items.map((it, i) => {
+      const v = st.ans[s.id + '-' + i];
+      const has = v !== undefined && v !== '';
+      if (has) answered++;
+      return `<i class="${done ? (isRight(it, v) ? 'y' : 'n') : (has ? 'a' : '')}"></i>`;
+    }).join('');
+    rows.push(`<div class="grow"><span>${s.course} · ${s.name}</span><div class="bub">${bubs}</div><span class="num">${done ? sc : '–'} / 25</span></div>`);
+    res.push([`Written ${s.name}: ${s.title} (${s.course})`, done ? sc : null, 25]);
+    const el = document.getElementById('sc-' + s.id); if (el) el.textContent = done ? `${sc} / 25` : '';
+    document.getElementById(s.id).classList.toggle('done', done);
+  });
+  let code = 0;
+  PROBS.forEach((p, n) => {
+    const sc = probScore(p); code += sc;
+    document.getElementById('rs-' + p.id).textContent = `${sc} / 40`;
+    res.push([`Coding ${n + 1}: ${p.title} (${p.course})`, sc, 40]);
+  });
+  total += code;
+  rows.push(`<div class="grow"><span>Coding</span><div style="display:grid;gap:4px">${PROBS.map(p => `<div class="bar" title="${esc(p.title)}"><b style="width:${probScore(p) / 40 * 100}%"></b></div>`).join('')}</div><span class="num">${code} / 200</span></div>`);
+  document.getElementById('rows').innerHTML = rows.join('');
+  document.getElementById('tot').textContent = total;
+  document.getElementById('ans').textContent = `${answered} of 60 written items answered`;
+  const pct = total / 300 * 100;
+  document.getElementById('pct').textContent = pct.toFixed(1) + '%';
+  const any = Object.values(st.chk).some(Boolean) || code > 0;
+  document.getElementById('eq').textContent = any ? `Grade equivalent: ${equiv(pct)}${pct >= 60 ? ' · passing' : ' · below 60%'}` : 'Grade equivalent appears once you check answers';
+  const wr = res.slice(0, 4).reduce((t, r) => t + (r[1] || 0), 0);
+  res.push(['Written total', wr, 100], ['Coding total', code, 200], ['Overall', total, 300]);
+  document.getElementById('res').innerHTML = res.map((r, i) => `<tr${i >= 9 ? ' style="font-weight:600"' : ''}><td>${esc(r[0])}</td><td class="num">${r[1] === null ? 'not checked' : r[1]}</td><td class="num">${r[2]}</td><td class="num">${r[1] === null ? '' : (r[1] / r[2] * 100).toFixed(0) + '%'}</td></tr>`).join('');
+}
+
+function feedback(s) {
+  const done = !!st.chk[s.id];
+  s.items.forEach((it, i) => {
+    const k = s.id + '-' + i, v = st.ans[k], ok = isRight(it, v), fb = document.getElementById('fb-' + k);
+    if (it.t !== 'tr') it.o.forEach((_, j) => {
+      const l = document.getElementById(`${k}-l${j}`);
+      l.classList.toggle('right', done && j === it.a);
+      l.classList.toggle('wrong', done && String(j) === String(v) && j !== it.a);
+    });
+    if (!done) { fb.innerHTML = ''; return; }
+    fb.className = 'fb ' + (ok ? 'y' : 'n');
+    const ansTxt = it.t === 'tr' ? `<code>${esc(it.a[0])}</code>` : String.fromCharCode(65 + it.a);
+    fb.innerHTML = `<b class="${ok ? 'y' : 'n'}">${ok ? 'Correct' : 'Not quite'}</b> · Answer: ${ansTxt}. ${esc(it.why)}`;
+  });
+}
+
+function restore() {
+  for (const [k, v] of Object.entries(st.ans)) {
+    const t = document.getElementById(k);
+    if (t && t.tagName === 'TEXTAREA') t.value = v;
+    else { const r = document.querySelector(`input[name="${k}"][value="${v}"]`); if (r) r.checked = true; }
+  }
+  for (const [k, v] of Object.entries(st.rub)) { const c = document.querySelector(`[data-rub="${k}"]`); if (c) c.checked = !!v; }
+  for (const [k, v] of Object.entries(st.code)) { const c = document.getElementById('code-' + k); if (c) c.value = v; }
+  SECTIONS.forEach(feedback);
+}
+
+document.addEventListener('input', e => {
+  const t = e.target;
+  if (t.dataset.k) { st.ans[t.dataset.k] = t.value; }
+  else if (t.dataset.rub) { st.rub[t.dataset.rub] = t.checked; }
+  else if (t.dataset.code) { st.code[t.dataset.code] = t.value; save(); return; }
+  else return;
+  save(); paint();
+});
+document.addEventListener('change', e => { if (e.target.type === 'radio' || e.target.type === 'checkbox') e.target.dispatchEvent(new Event('input', {bubbles:true})); });
+
+document.addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.check) {
+    const s = SECTIONS.find(x => x.id === b.dataset.check);
+    st.chk[s.id] = true; save(); feedback(s); paint();
+  } else if (b.dataset.redo) {
+    const s = SECTIONS.find(x => x.id === b.dataset.redo);
+    st.chk[s.id] = false;
+    s.items.forEach((it, i) => { const k = s.id + '-' + i; delete st.ans[k]; const t = document.getElementById(k); if (t) t.value = ''; document.querySelectorAll(`input[name="${k}"]`).forEach(r => r.checked = false); });
+    save(); feedback(s); paint();
+    document.getElementById(s.id).scrollIntoView({behavior:'smooth'});
+  } else if (b.dataset.copy) {
+    const p = PROBS.find(x => x.id === b.dataset.copy), m = document.getElementById('cp-' + p.id);
+    navigator.clipboard.writeText(p.sol).then(() => m.textContent = 'Copied', () => m.textContent = 'Copy blocked: select the code below instead');
+  } else if (b.id === 'reset') {
+    if (b.dataset.armed) {
+      st = {ans:{}, chk:{}, rub:{}, code:{}}; save();
+      document.querySelectorAll('textarea').forEach(t => t.value = '');
+      document.querySelectorAll('input').forEach(i => i.checked = false);
+      SECTIONS.forEach(feedback); paint();
+      delete b.dataset.armed; b.textContent = 'Clear all answers and start over';
+      document.getElementById('rmsg').textContent = 'Cleared.';
+    } else {
+      b.dataset.armed = '1'; b.textContent = 'Press again to confirm';
+      document.getElementById('rmsg').textContent = 'This erases every answer, rubric tick and draft.';
+    }
+  }
+});
+
+restore();
+paint();
+}
+</script>
+</body>
+</html>
