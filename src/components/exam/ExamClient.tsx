@@ -9,6 +9,7 @@ import { ProblemBrief } from "@/components/exam/ProblemBrief";
 import { ScoreSheet } from "@/components/exam/ScoreSheet";
 import { TraceQuestion } from "@/components/exam/TraceQuestion";
 import { CopyButton } from "@/components/ui/CopyButton";
+import { CodeRunner } from "@/components/exam/CodeRunner";
 import { ExamTimer } from "@/components/exam/ExamTimer";
 import { LockDialog } from "@/components/exam/LockDialog";
 import { useLockdown } from "@/components/exam/useLockdown";
@@ -281,8 +282,9 @@ export function ExamClient({
         <div className="wrap">
           <h2>Coding exam · 200 points</h2>
           <p className="lead">
-            Five problems at 40 points each. Type each program directly in its box: pasting is turned off and you can’t
-            switch to a compiler, so check your logic carefully. Code that doesn’t compile can still earn rubric points.{" "}
+            Five problems at 40 points each. Type each program in its box, then press <b>Run</b> to compile it with GCC
+            and test it with your own input, without leaving this page. Pasting is turned off. Code that doesn’t compile can
+            still earn rubric points.{" "}
             {preview ? "Compare it with the model solution after checking." : "Your instructor grades it against the rubric shown."}
           </p>
           {exam.problems.map((p, n) => (
@@ -303,6 +305,7 @@ export function ExamClient({
                   readOnly={!editable}
                   onChange={(e) => setDraft(p.id, e.target.value)}
                 />
+                <CodeRunner code={code[p.id] ?? ""} textareaId={`code-${p.id}`} label={p.title} />
               </div>
               <div>
                 <h3>Rubric</h3>

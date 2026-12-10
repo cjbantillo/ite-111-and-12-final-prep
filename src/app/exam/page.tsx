@@ -9,7 +9,7 @@ import { TIME_UP_REASON, deadlineOf, formatLimit } from "@/lib/exam/timing";
 const LOCK_RULES = [
   "Stay on the exam page until you submit. Switching tabs or apps, minimizing, opening notifications, locking your screen, reloading, or clicking outside the browser window all count as leaving.",
   "The first time you leave, you get one warning. The second time, your exam is submitted automatically with the answers you have.",
-  "Copy, paste and right-click are turned off. Type your code directly in the boxes.",
+  "Copy, paste and right-click are turned off. Type your code in the boxes and use the Run button under each one to compile and test it. You don’t need another app.",
   "Your instructor sees every time you left the page.",
   "If there is a time limit, the countdown keeps running even if you close the page, and the exam submits itself at zero.",
   "Before you start: charge your phone, turn on Do Not Disturb, and close other apps.",

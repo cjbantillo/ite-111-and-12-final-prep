@@ -208,3 +208,28 @@ tr.sub td { background: var(--panel); font-weight: 600; }
 .attlist span { font-size: 14px; color: #5b6461; }
 .attlist em { margin-left: auto; font-style: normal; font-size: 12px; font-weight: 700; color: #1b7a49; }
 .attlist .best a { border-color: #1b7a49; }
+
+/* Code runner */
+.runner { margin-top: 10px; padding: 12px; border: 1px solid var(--rule); border-radius: 8px; background: var(--panel); }
+.runner-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-bottom: 8px; }
+.runner-bar .btn { min-width: 96px; min-height: 44px; }
+.runner-in { width: 100%; font-size: 14px; }
+.runner-out { margin-top: 10px; padding: 10px 12px; border-radius: 8px; background: var(--bg); border: 1px solid var(--rule); border-left: 4px solid var(--ok); animation: lock-fade 0.2s ease-out; outline: none; }
+.runner-out.compile_error { border-left-color: var(--red); }
+.runner-out.busy, .runner-out.offline, .runner-out.unavailable { border-left-color: #d39b00; }
+.runner-head { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 6px; font-size: 14px; }
+.runner-head span { color: var(--mute); }
+.runner-console { margin: 0; max-height: 320px; overflow: auto; background: #0d1512; color: #d7f5e3; border: 0; white-space: pre-wrap; }
+.runner-console.err { margin-top: 6px; color: #ffb3ab; }
+.runner-stale { margin: 0 0 8px; font-size: 14px; font-weight: 600; color: #a86f00; }
+.run-msgs { list-style: none; margin: 0; padding: 0; display: grid; gap: 6px; font: 14px/1.45 var(--font-mono); }
+.run-msgs li { padding: 6px 8px; border-radius: 6px; background: color-mix(in srgb, var(--red) 8%, var(--bg)); overflow-wrap: anywhere; }
+.run-msgs li.warning { background: color-mix(in srgb, #f0b400 12%, var(--bg)); }
+.run-msgs li.note { background: var(--panel); }
+.run-sev { font-weight: 700; text-transform: uppercase; font-size: 11px; letter-spacing: 0.04em; }
+.run-msgs .error .run-sev { color: var(--red); }
+.run-line { min-height: 32px; margin-right: 8px; padding: 2px 8px; border-radius: 6px; border: 1px solid var(--rule); background: var(--bg); color: var(--ink); font: 600 13px var(--font-sans); cursor: pointer; }
+.run-line:hover { border-color: var(--ink); }
+.spin { display: inline-block; width: 14px; height: 14px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: spin 0.7s linear infinite; vertical-align: -2px; }
+@keyframes spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .spin { animation-duration: 2s; } .runner-out { animation: none; } }
