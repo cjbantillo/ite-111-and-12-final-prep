@@ -3,7 +3,8 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireStudent } from "@/lib/auth/server";
-import { getAttemptForStudent, getSettings } from "@/lib/data";
+import { getAttemptForStudent, getSettings, listAttemptsForStudent } from "@/lib/data";
+import { attemptLimit } from "@/lib/exam/attempts";
 import { sanitizeAnswers } from "@/lib/exam";
 import type { LockState } from "@/lib/exam/lockdown";
 import { attemptDeadline, finalizeAttempt, submitIfExpired, type SaveResult } from "@/lib/exam/submit";
@@ -12,18 +13,22 @@ import { db } from "@/lib/supabase/admin";
 
 export async function startAttempt() {
   const me = await requireStudent();
-  const existing = await getAttemptForStudent(me.sub);
-  if (!existing) {
-    const settings = await getSettings(me.course);
-    if (!settings.is_open) redirect("/exam?closed=1");
-    const ins = await db()
-      .from("attempts")
-      .upsert({ student_id: me.sub, course: me.course }, { onConflict: "student_id", ignoreDuplicates: true });
-    if (ins.error) throw new Error(ins.error.message);
-  }
+  const list = await listAttemptsForStudent(me.sub);
+  if (list.some((x) => x.status === "in_progress")) redirect("/exam/take");
+
+  const settings = await getSettings(me.course);
+  if (!settings.is_open) redirect("/exam?closed=1");
+  const limit = attemptLimit(settings);
+  if (limit !== null && list.length >= limit) redirect("/exam?limit=1");
+
+  const next = list.reduce((m, x) => Math.max(m, x.attempt_no ?? 1), 0) + 1;
+  const ins = await db()
+    .from("attempts")
+    .insert({ student_id: me.sub, course: me.course, ...(next > 1 ? { attempt_no: next } : {}) });
+  // 23505: a double click already created it (one in-progress attempt per student).
+  if (ins.error && ins.error.code !== "23505") throw new Error(ins.error.message);
   redirect("/exam/take");
 }
-
 
 export async function saveProgress(input: { written: unknown; code: unknown }): Promise<SaveResult> {
   const me = await requireStudent();

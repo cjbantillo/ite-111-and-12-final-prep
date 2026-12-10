@@ -4,7 +4,8 @@ import { resetAttempt } from "@/app/actions/admin";
 import { GradeForm } from "@/components/admin/GradeForm";
 import { ConfirmSubmit } from "@/components/ui/ConfirmSubmit";
 import { requireAdmin } from "@/lib/auth/server";
-import { getAttempt, getSettings, getStudent } from "@/lib/data";
+import { getAttempt, getSettings, getStudent, listAttemptsForStudent } from "@/lib/data";
+import { attemptScore, bestAttempt } from "@/lib/exam/attempts";
 import { deadlineOf, formatLimit } from "@/lib/exam/timing";
 import { fullName } from "@/lib/db-types";
 import { getExam, gradeWritten } from "@/lib/exam";
@@ -23,7 +24,9 @@ export default async function GradeAttempt({ params }: { params: Promise<{ id: s
   if (!UUID.test(id)) notFound();
   const attempt = await getAttempt(id);
   if (!attempt) notFound();
-  const [student, settings] = await Promise.all([getStudent(attempt.student_id), getSettings(attempt.course)]);
+  const [student, settings, all] = await Promise.all([getStudent(attempt.student_id), getSettings(attempt.course), listAttemptsForStudent(attempt.student_id)]);
+  const number = all.findIndex((a) => a.id === attempt.id) + 1;
+  const best = bestAttempt(all);
   const deadline = deadlineOf(attempt.started_at, settings.time_limit_minutes);
   const exam = getExam(attempt.course);
   const written = gradeWritten(attempt.course, attempt.written_answers ?? {});
@@ -34,7 +37,26 @@ export default async function GradeAttempt({ params }: { params: Promise<{ id: s
       <section className="cover band">
         <div className="wrap">
           <Link href={`/admin?section=${student?.section_code ?? ""}`} style={{ color: "var(--board-soft)" }}>← Back to results</Link>
-          <h1 style={{ marginTop: 10 }}>{student ? fullName(student) : attempt.student_id}</h1>
+          <h1 style={{ marginTop: 10 }}>
+            {student ? fullName(student) : attempt.student_id}
+            {all.length > 1 && <span style={{ fontWeight: 400 }}> · attempt {number} of {all.length}</span>}
+          </h1>
+          {all.length > 1 && (
+            <nav className="row" aria-label="This student's attempts" style={{ marginTop: 10 }}>
+              {all.map((a, i) => (
+                <Link
+                  key={a.id}
+                  href={`/admin/attempts/${a.id}`}
+                  className={`btn small${a.id === attempt.id ? "" : " ghost"}`}
+                  aria-current={a.id === attempt.id ? "page" : undefined}
+                  style={a.id === attempt.id ? undefined : { color: "var(--board-ink)", borderColor: "#4f7a68" }}
+                >
+                  {i + 1}: {a.status === "in_progress" ? "in progress" : `${attemptScore(a)} pts${a.coding_score === null ? " (coding ungraded)" : ""}`}
+                  {best?.id === a.id ? " · counts" : ""}
+                </Link>
+              ))}
+            </nav>
+          )}
           <p style={{ marginTop: 8 }}>
             {attempt.student_id} · {student?.section_code} · {COURSE_LABEL[attempt.course]} · started {fmt(attempt.started_at)} · submitted {fmt(attempt.submitted_at)}
           </p>
@@ -99,8 +121,8 @@ export default async function GradeAttempt({ params }: { params: Promise<{ id: s
           </div>
 
           <div className="panel" style={{ marginTop: 32 }}>
-            <h3>Allow a retake</h3>
-            <p className="note">Deletes this attempt, including all answers and grades, so the student can start again. This can’t be undone.</p>
+            <h3>Delete this attempt</h3>
+            <p className="note">Deletes this attempt, including its answers and grades, and gives the student one attempt back. This can’t be undone.</p>
             <form action={resetAttempt}>
               <input type="hidden" name="attemptId" value={attempt.id} />
               <input type="hidden" name="back" value={`/admin?section=${student?.section_code ?? ""}`} />

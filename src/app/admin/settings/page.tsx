@@ -1,11 +1,44 @@
 import Link from "next/link";
-import { setTimeLimit, updateSetting } from "@/app/actions/admin";
+import { setMaxAttempts, setTimeLimit, updateSetting } from "@/app/actions/admin";
 import { requireAdmin } from "@/lib/auth/server";
 import { listSettings } from "@/lib/data";
 import { COURSES, COURSE_LABEL, COURSE_TITLE } from "@/lib/exam/types";
 import { MAX_LIMIT, MIN_LIMIT, formatLimit } from "@/lib/exam/timing";
+import { MAX_ATTEMPTS_CAP, attemptLimit, formatAttempts } from "@/lib/exam/attempts";
 
 const PRESETS = [60, 90, 120, 180];
+const ATTEMPT_PRESETS = [1, 2, 3, 5];
+
+function Attempts({ course, value }: { course: string; value: number | null }) {
+  return (
+    <>
+      <p style={{ marginTop: 16 }}>
+        Attempts per student: <span className="pill open">{formatAttempts(value)}</span>
+      </p>
+      <p className="note">With more than one, each student’s highest score counts. Lowering it never deletes attempts already taken.</p>
+      <div className="row">
+        {ATTEMPT_PRESETS.map((n) => (
+          <form action={setMaxAttempts} key={n}>
+            <input type="hidden" name="course" value={course} />
+            <input type="hidden" name="attempts" value={n} />
+            <button className={`btn small${value === n ? "" : " ghost"}`} type="submit" aria-pressed={value === n}>{n}</button>
+          </form>
+        ))}
+        <form action={setMaxAttempts}>
+          <input type="hidden" name="course" value={course} />
+          <input type="hidden" name="attempts" value="none" />
+          <button className={`btn small${value === null ? "" : " ghost"}`} type="submit" aria-pressed={value === null}>Unlimited</button>
+        </form>
+      </div>
+      <form action={setMaxAttempts} className="row" style={{ marginTop: 10 }}>
+        <input type="hidden" name="course" value={course} />
+        <label className="note" htmlFor={`att-${course}`}>Custom</label>
+        <input id={`att-${course}`} name="attempts" type="number" inputMode="numeric" min={1} max={MAX_ATTEMPTS_CAP} required defaultValue={value ?? ""} style={{ width: "6em" }} />
+        <button className="btn small ghost" type="submit">Set</button>
+      </form>
+    </>
+  );
+}
 
 function TimeLimit({ course, value }: { course: string; value: number | null }) {
   return (
@@ -62,10 +95,12 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
         <h2>Exam settings</h2>
         <p className="lead">Open an exam to let students start it. Students already taking it can keep going and submit after you close it.</p>
         {sp.saved === "time" && <p className="okmsg" role="status">Time limit saved.</p>}
+        {sp.saved === "attempts" && <p className="okmsg" role="status">Attempts per student saved.</p>}
+        {sp.err === "attempts" && <p className="err" role="alert">Could not save attempts. Run supabase/migrations/0004_attempts.sql in Supabase first.</p>}
         {sp.err === "time" && <p className="err" role="alert">Could not save the time limit. Run supabase/migrations/0003_time_limit.sql in Supabase first.</p>}
         <div className="cards" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(18em, 1fr))" }}>
           {COURSES.map((c) => {
-            const s = settings.find((x) => x.course === c) ?? { is_open: false, results_released: false, time_limit_minutes: null };
+            const s = settings.find((x) => x.course === c) ?? { is_open: false, results_released: false, time_limit_minutes: null, max_attempts: 1 };
             return (
               <div className="card" key={c}>
                 <span className="tag">{COURSE_LABEL[c]}</span>
@@ -77,9 +112,10 @@ export default async function SettingsPage({ searchParams }: { searchParams: Pro
                 <p style={{ marginTop: 16 }}>
                   Answer keys and solutions: <span className={`pill ${s.results_released ? "open" : "wait"}`}>{s.results_released ? "Released" : "Hidden"}</span>
                 </p>
-                <p className="note">Release only after everyone has submitted, or early finishers can share the answers.</p>
+                <p className="note">Release only after everyone has used their attempts. Students who still have attempts left could see the answers before retaking.</p>
                 <Toggle course={c} field="results_released" value={s.results_released} on="Release answers" off="Hide answers" />
                 <TimeLimit course={c} value={s.time_limit_minutes ?? null} />
+                <Attempts course={c} value={attemptLimit(s)} />
               </div>
             );
           })}

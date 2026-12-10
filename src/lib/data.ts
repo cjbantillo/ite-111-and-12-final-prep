@@ -35,8 +35,16 @@ export async function listSettings(): Promise<SettingsRow[]> {
   return check(await db().from("exam_settings").select("*").order("course")) as SettingsRow[];
 }
 
+/** The student's most recent attempt. */
 export async function getAttemptForStudent(studentId: string): Promise<AttemptRow | null> {
-  return check(await db().from("attempts").select("*").eq("student_id", studentId).maybeSingle()) as AttemptRow | null;
+  return check(
+    await db().from("attempts").select("*").eq("student_id", studentId).order("started_at", { ascending: false }).limit(1).maybeSingle(),
+  ) as AttemptRow | null;
+}
+
+/** All of a student's attempts, oldest first. */
+export async function listAttemptsForStudent(studentId: string): Promise<AttemptRow[]> {
+  return check(await db().from("attempts").select("*").eq("student_id", studentId).order("started_at")) as AttemptRow[];
 }
 
 export async function getAttempt(id: string): Promise<AttemptRow | null> {
@@ -44,5 +52,5 @@ export async function getAttempt(id: string): Promise<AttemptRow | null> {
 }
 
 export async function listAttempts(): Promise<AttemptRow[]> {
-  return check(await db().from("attempts").select("*")) as AttemptRow[];
+  return check(await db().from("attempts").select("*").order("started_at")) as AttemptRow[];
 }

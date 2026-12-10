@@ -19,6 +19,8 @@ export type SettingsRow = {
   results_released: boolean;
   /** Minutes per attempt; null or missing = no limit. */
   time_limit_minutes?: number | null;
+  /** Attempts per student; null = unlimited, missing = 1. */
+  max_attempts?: number | null;
 };
 
 export type AttemptStatus = "in_progress" | "submitted";
@@ -26,6 +28,8 @@ export type AttemptStatus = "in_progress" | "submitted";
 export type AttemptRow = {
   id: string;
   student_id: string;
+  /** 1, 2, 3… (missing before migration 0004). */
+  attempt_no?: number;
   course: Course;
   status: AttemptStatus;
   written_answers: WrittenAnswers;

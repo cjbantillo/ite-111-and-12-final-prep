@@ -1,4 +1,4 @@
-import { removeStudent, resetAttempt } from "@/app/actions/admin";
+import { removeStudent, resetStudentAttempts } from "@/app/actions/admin";
 import { AddStudentForm } from "@/components/admin/AddStudentForm";
 import { ConfirmSubmit } from "@/components/ui/ConfirmSubmit";
 import { requireAdmin } from "@/lib/auth/server";
@@ -42,14 +42,14 @@ export default async function StudentsPage() {
                         <td data-l="Status"><span className={`pill ${STATE_CLASS[r.state]}`}>{STATE_LABEL[r.state]}</span></td>
                         <td data-l="">
                           <div className="row">
-                            {r.attempt && (
-                              <form action={resetAttempt}>
-                                <input type="hidden" name="attemptId" value={r.attempt.id} />
+                            {r.attempts.length > 0 && (
+                              <form action={resetStudentAttempts}>
+                                <input type="hidden" name="id_number" value={r.student.id_number} />
                                 <input type="hidden" name="back" value={`/admin/students#${sec.code}`} />
-                                <ConfirmSubmit small label="Reset attempt" />
+                                <ConfirmSubmit small label={r.attempts.length > 1 ? `Reset all ${r.attempts.length} attempts` : "Reset attempt"} />
                               </form>
                             )}
-                            {!r.attempt && (
+                            {!r.attempts.length && (
                               <form action={removeStudent}>
                                 <input type="hidden" name="id_number" value={r.student.id_number} />
                                 <ConfirmSubmit small label="Remove" />

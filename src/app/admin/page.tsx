@@ -49,7 +49,7 @@ export default async function AdminHome({ searchParams }: { searchParams: Promis
           <table className="stack">
             <thead>
               <tr>
-                <th>ID number</th><th>Name</th><th>Section</th><th>Status</th>
+                <th>ID number</th><th>Name</th><th>Section</th><th>Status</th><th className="num">Attempts</th>
                 <th className="num">Written</th><th className="num">Coding</th><th className="num">Total</th><th className="num">Grade</th><th></th>
               </tr>
             </thead>
@@ -61,11 +61,11 @@ export default async function AdminHome({ searchParams }: { searchParams: Promis
                   <td data-l="Section">{r.student.section_code}</td>
                   <td data-l="Status">
                     <span className={`pill ${STATE_CLASS[r.state]}`}>{STATE_LABEL[r.state]}</span>
-                    {r.attempt?.auto_submit_reason && <> <span className="pill live" title={r.attempt.auto_submit_reason}>Auto-submitted</span></>}
-                    {!r.attempt?.auto_submit_reason && !!r.attempt?.violations?.length && (
-                      <> <span className="pill wait" title="Times the student left the exam page">Left page {r.attempt.violations.length}×</span></>
-                    )}
+                    {r.toGrade > 1 && <> <span className="pill live">{r.toGrade} to grade</span></>}
+                    {r.autoSubmitted && <> <span className="pill live">Auto-submitted</span></>}
+                    {!!r.leaves && <> <span className="pill wait" title="Times the student left the exam page, all attempts">Left page {r.leaves}×</span></>}
                   </td>
+                  <td data-l="Attempts" className="num">{r.attempts.length || "–"}</td>
                   <td data-l="Written" className="num">{r.written ?? "–"}</td>
                   <td data-l="Coding" className="num">{r.coding ?? "–"}</td>
                   <td data-l="Total" className="num">{r.total ?? "–"}</td>

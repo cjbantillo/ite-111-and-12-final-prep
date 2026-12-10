@@ -5,18 +5,28 @@ import { ScoreSheet } from "@/components/exam/ScoreSheet";
 import { TraceQuestion } from "@/components/exam/TraceQuestion";
 import { CopyButton } from "@/components/ui/CopyButton";
 import { requireStudent } from "@/lib/auth/server";
-import { getAttemptForStudent, getSettings } from "@/lib/data";
+import Link from "next/link";
+import { getSettings, listAttemptsForStudent } from "@/lib/data";
+import { bestAttempt } from "@/lib/exam/attempts";
 import { getExam, getPublicExam, gradeWritten, scoreRubric } from "@/lib/exam";
 import { TIME_UP_REASON } from "@/lib/exam/timing";
 import { itemKey } from "@/lib/exam/types";
 
 export const metadata = { title: "My results" };
 
-export default async function Result() {
+export default async function Result({ searchParams }: { searchParams: Promise<{ n?: string }> }) {
   const me = await requireStudent();
-  const [attempt, settings] = await Promise.all([getAttemptForStudent(me.sub), getSettings(me.course)]);
-  if (!attempt) redirect("/exam");
-  if (attempt.status !== "submitted") redirect("/exam/take");
+  const [attempts, settings, sp] = await Promise.all([listAttemptsForStudent(me.sub), getSettings(me.course), searchParams]);
+  if (!attempts.length) redirect("/exam");
+  // ?n=2 shows attempt 2; default: the latest submitted attempt.
+  const n = Number(sp.n);
+  const picked = Number.isInteger(n) && n >= 1 && n <= attempts.length ? attempts[n - 1] : [...attempts].reverse().find((a) => a.status === "submitted");
+  if (!picked) redirect("/exam/take");
+  if (picked.status !== "submitted") redirect("/exam/take");
+  const attempt = picked;
+  const number = attempts.indexOf(attempt) + 1;
+  const submittedCount = attempts.filter((a) => a.status === "submitted").length;
+  const best = bestAttempt(attempts);
 
   const exam = getExam(attempt.course);
   const pub = getPublicExam(attempt.course);
@@ -31,10 +41,24 @@ export default async function Result() {
       <section className="cover band">
         <div className="wrap split">
           <div>
-            <h1>{graded ? "Your results" : "Submitted: written part checked"}</h1>
+            {attempts.length > 1 && (
+              <nav className="row" aria-label="Attempts" style={{ marginBottom: 12 }}>
+                {attempts.map((a, i) =>
+                  a.status === "submitted" ? (
+                    <Link key={a.id} href={`/exam/result?n=${i + 1}`} className={`btn small${a === attempt ? "" : " ghost"}`} aria-current={a === attempt ? "page" : undefined} style={a === attempt ? undefined : { color: "var(--board-ink)", borderColor: "#4f7a68" }}>
+                      Attempt {i + 1}{a === best && submittedCount > 1 ? " · best" : ""}
+                    </Link>
+                  ) : null,
+                )}
+              </nav>
+            )}
+            <h1>{attempts.length > 1 ? `Attempt ${number}: ` : ""}{graded ? "Your results" : "Submitted: written part checked"}</h1>
             <p style={{ marginTop: 12 }}>
               Written: <b>{written.score} / 100</b>. Coding: {graded ? <b>{coding.total} / 200</b> : "waiting for your instructor to grade it"}.
             </p>
+            {submittedCount > 1 && (
+              <p>{attempt === best ? "This is your best attempt, so it is the score that counts." : "Your best attempt is the score that counts."}</p>
+            )}
             {attempt.auto_submit_reason && (
               <p>
                 <b>Submitted automatically</b>{" "}

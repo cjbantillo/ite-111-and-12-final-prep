@@ -1,7 +1,8 @@
 import Link from "next/link";
 import { startAttempt } from "@/app/actions/exam";
 import { requireStudent } from "@/lib/auth/server";
-import { getAttemptForStudent, getSettings, getStudent } from "@/lib/data";
+import { getSettings, getStudent, listAttemptsForStudent } from "@/lib/data";
+import { attemptLimit, attemptScore, bestAttempt } from "@/lib/exam/attempts";
 import { COURSE_LABEL, COURSE_TITLE } from "@/lib/exam/types";
 import { TIME_UP_REASON, deadlineOf, formatLimit } from "@/lib/exam/timing";
 
@@ -16,14 +17,24 @@ const LOCK_RULES = [
 
 export const metadata = { title: "My exam" };
 
-export default async function ExamHome({ searchParams }: { searchParams: Promise<{ closed?: string }> }) {
+const when = (iso: string) => new Date(iso).toLocaleString("en-PH", { timeZone: "Asia/Manila", dateStyle: "medium", timeStyle: "short" });
+
+export default async function ExamHome({ searchParams }: { searchParams: Promise<{ closed?: string; limit?: string }> }) {
   const me = await requireStudent();
-  const [student, attempt, settings, sp] = await Promise.all([
+  const [student, attempts, settings, sp] = await Promise.all([
     getStudent(me.sub),
-    getAttemptForStudent(me.sub),
+    listAttemptsForStudent(me.sub),
     getSettings(me.course),
     searchParams,
   ]);
+  const open = attempts.find((a) => a.status === "in_progress") ?? null;
+  const done = attempts.filter((a) => a.status === "submitted");
+  const best = bestAttempt(attempts);
+  const limit = attemptLimit(settings);
+  const left = limit === null ? Infinity : Math.max(0, limit - attempts.length);
+  const canStart = !open && left > 0 && settings.is_open;
+  const nextNo = attempts.length + 1;
+  const ofLimit = limit === null ? "" : ` of ${limit}`;
 
   return (
     <section className="cover band">
@@ -37,6 +48,7 @@ export default async function ExamHome({ searchParams }: { searchParams: Promise
           <div className="figs" style={{ marginTop: 20 }}>
             <div className="fig"><b>100</b><span>Written, checked on submit</span></div>
             <div className="fig"><b>200</b><span>Coding, graded by your instructor</span></div>
+            <div className="fig"><b>{limit === null ? "∞" : limit}</b><span>{limit === 1 ? "Attempt" : "Attempts, best score counts"}</span></div>
             <div className="fig">
               <b>{settings.time_limit_minutes ? formatLimit(settings.time_limit_minutes) : "3 hrs"}</b>
               <span>{settings.time_limit_minutes ? "Time limit, starts when you click Start" : "Suggested time"}</span>
@@ -45,10 +57,32 @@ export default async function ExamHome({ searchParams }: { searchParams: Promise
         </div>
 
         <div className="paper">
-          {!attempt && settings.is_open && (
+          {open && (
             <>
-              <h3>Ready when you are</h3>
-              <p className="note">You get one attempt, and your answers save as you type. The exam is locked while you take it:</p>
+              <h3>Attempt {attempts.indexOf(open) + 1}{ofLimit} in progress</h3>
+              <p className="note">
+                Started {when(open.started_at)}. Your saved answers are waiting.
+                {(() => {
+                  const d = deadlineOf(open.started_at, settings.time_limit_minutes);
+                  return d ? <> Time runs out at <b>{new Date(d).toLocaleTimeString("en-PH", { timeZone: "Asia/Manila", hour: "numeric", minute: "2-digit" })}</b>, even while you’re away.</> : null;
+                })()}
+                {open.violations?.length ? <> <b>You have left the exam page {open.violations.length} time{open.violations.length > 1 ? "s" : ""}.</b> Opening it again counts as returning, not leaving.</> : null}
+              </p>
+              <Link className="btn" href="/exam/take" style={{ marginTop: 10 }}>Continue the exam</Link>
+            </>
+          )}
+
+          {canStart && (
+            <>
+              <h3>{attempts.length ? `Ready for attempt ${nextNo}${ofLimit}?` : "Ready when you are"}</h3>
+              <p className="note">
+                {limit === null
+                  ? "You can take the exam as many times as you like; your best score counts."
+                  : limit === 1
+                    ? "You get one attempt."
+                    : `You have ${left} attempt${left > 1 ? "s" : ""} left; your best score counts.`}{" "}
+                Your answers save as you type. The exam is locked while you take it:
+              </p>
               <ol className="lockrules">
                 {LOCK_RULES.map((r) => <li key={r}>{r}</li>)}
               </ol>
@@ -58,42 +92,47 @@ export default async function ExamHome({ searchParams }: { searchParams: Promise
                   I understand the exam lock rules.
                 </label>
                 <div className="row" style={{ marginTop: 14 }}>
-                  <button className="btn" type="submit">Start the exam</button>
+                  <button className="btn" type="submit">{attempts.length ? `Start attempt ${nextNo}` : "Start the exam"}</button>
                   <Link className="btn ghost" href="/reviewer">Read the reviewer first</Link>
                 </div>
               </form>
             </>
           )}
-          {!attempt && !settings.is_open && (
+
+          {!open && !canStart && (
             <>
-              <h3>The exam isn’t open yet</h3>
+              <h3>
+                {left === 0 ? (attempts.length > 1 ? `You’ve used all ${attempts.length} attempts` : "Submitted") : attempts.length ? "The exam is closed" : "The exam isn’t open yet"}
+              </h3>
               <p className="note">
-                {sp.closed ? "Your instructor hasn’t opened the exam. " : ""}Use the reviewer while you wait, then come back to this page.
+                {left === 0
+                  ? sp.limit ? "You have no attempts left." : "Thanks for taking the mock exam."
+                  : <>{sp.closed ? "Your instructor hasn’t opened the exam. " : ""}Use the reviewer while you wait, then come back to this page.</>}
               </p>
-              <Link className="btn" href="/reviewer" style={{ marginTop: 10 }}>Open the reviewer</Link>
+              {!attempts.length && <Link className="btn" href="/reviewer" style={{ marginTop: 10 }}>Open the reviewer</Link>}
             </>
           )}
-          {attempt?.status === "in_progress" && (
-            <>
-              <h3>Exam in progress</h3>
-              <p className="note">
-                Started {new Date(attempt.started_at).toLocaleString("en-PH", { timeZone: "Asia/Manila", dateStyle: "medium", timeStyle: "short" })}. Your saved answers are waiting.
-                {(() => {
-                  const d = deadlineOf(attempt.started_at, settings.time_limit_minutes);
-                  return d ? <> Time runs out at <b>{new Date(d).toLocaleTimeString("en-PH", { timeZone: "Asia/Manila", hour: "numeric", minute: "2-digit" })}</b>, even while you’re away.</> : null;
-                })()}
-                {attempt.violations?.length ? <> <b>You have left the exam page {attempt.violations.length} time{attempt.violations.length > 1 ? "s" : ""}.</b> Opening it again counts as returning, not leaving.</> : null}
-              </p>
-              <Link className="btn" href="/exam/take" style={{ marginTop: 10 }}>Continue the exam</Link>
-            </>
-          )}
-          {attempt?.status === "submitted" && (
-            <>
-              <h3>Submitted</h3>
-              {attempt.auto_submit_reason && <p className="note"><b>Submitted automatically</b> {attempt.auto_submit_reason === TIME_UP_REASON ? "when the time limit ran out." : "because you left the exam page."}</p>}
-              <p className="note">Written score: <b>{attempt.written_score} / 100</b>. Coding: {attempt.coding_score === null ? "waiting for grading" : `${attempt.coding_score} / 200`}.</p>
-              <Link className="btn" href="/exam/result" style={{ marginTop: 10 }}>See my results</Link>
-            </>
+
+          {done.length > 0 && (
+            <div style={{ marginTop: 18 }}>
+              <h4 style={{ margin: "0 0 6px" }}>{done.length > 1 ? "Your attempts" : "Your result"}</h4>
+              <ul className="attlist">
+                {attempts.map((a, i) =>
+                  a.status !== "submitted" ? null : (
+                    <li key={a.id} className={a === best && done.length > 1 ? "best" : ""}>
+                      <Link href={`/exam/result?n=${i + 1}`}>
+                        <b>Attempt {i + 1}</b>
+                        <span>
+                          Written {a.written_score}/100 · Coding {a.coding_score === null ? "not graded yet" : `${a.coding_score}/200`}
+                          {a.auto_submit_reason ? (a.auto_submit_reason === TIME_UP_REASON ? " · time ran out" : " · auto-submitted") : ""}
+                        </span>
+                        {a === best && done.length > 1 && <em>Counts · {attemptScore(a)}</em>}
+                      </Link>
+                    </li>
+                  ),
+                )}
+              </ul>
+            </div>
           )}
         </div>
       </div>

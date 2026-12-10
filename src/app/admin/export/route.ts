@@ -15,7 +15,7 @@ export async function GET(req: NextRequest) {
 
   const section = req.nextUrl.searchParams.get("section") || undefined;
   const { rows } = await getResults(section);
-  const header = ["ID number", "Last name", "First name", "Middle name", "Section", "Course", "Status", "Written (100)", "Coding (200)", "Total (300)", "Percent", "Grade", "Submitted at", "Times left exam page", "Auto-submitted reason"];
+  const header = ["ID number", "Last name", "First name", "Middle name", "Section", "Course", "Status", "Written (100)", "Coding (200)", "Total (300)", "Percent", "Grade", "Attempts used", "Best attempt submitted at", "Times left exam page (all attempts)", "Auto-submitted reasons"];
   const lines = rows.map((r) =>
     [
       r.student.id_number,
@@ -30,9 +30,10 @@ export async function GET(req: NextRequest) {
       r.total,
       r.total === null ? null : ((r.total / 300) * 100).toFixed(1),
       r.grade,
-      r.attempt?.submitted_at,
-      r.attempt ? (r.attempt.violations?.length ?? 0) : null,
-      r.attempt?.auto_submit_reason,
+      r.attempts.length,
+      r.best?.submitted_at,
+      r.attempts.length ? r.leaves : null,
+      r.attempts.map((a) => a.auto_submit_reason).filter(Boolean).join("; "),
     ]
       .map(cell)
       .join(","),

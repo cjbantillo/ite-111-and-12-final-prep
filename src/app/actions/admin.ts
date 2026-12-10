@@ -8,6 +8,7 @@ import { buildReview, sanitizeAnswers, sanitizeRubric, scoreRubric } from "@/lib
 import { COURSES, type Course, type ExamReview } from "@/lib/exam/types";
 import { db } from "@/lib/supabase/admin";
 import { MAX_LIMIT, MIN_LIMIT } from "@/lib/exam/timing";
+import { MAX_ATTEMPTS_CAP } from "@/lib/exam/attempts";
 import type { FormState } from "./auth";
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -38,6 +39,38 @@ export async function resetAttempt(form: FormData) {
   revalidatePath("/admin/students");
   const back = String(form.get("back") ?? "");
   redirect(back.startsWith("/admin") ? back : "/admin");
+}
+
+/** Deletes every attempt of one student, giving them their full set of attempts again. */
+export async function resetStudentAttempts(form: FormData) {
+  await requireAdmin();
+  const id = String(form.get("id_number") ?? "").trim();
+  if (!/^[0-9A-Za-z-]{3,20}$/.test(id)) return;
+  await db().from("attempts").delete().eq("student_id", id);
+  revalidatePath("/admin");
+  revalidatePath("/admin/students");
+  const back = String(form.get("back") ?? "");
+  redirect(back.startsWith("/admin") ? back : "/admin/students");
+}
+
+/** Attempts per student; "none" = unlimited. */
+export async function setMaxAttempts(form: FormData) {
+  await requireAdmin();
+  const course = String(form.get("course")) as Course;
+  if (!COURSES.includes(course)) return;
+  const raw = String(form.get("attempts") ?? "").trim();
+  let value: number | null = null;
+  if (raw !== "none") {
+    const n = Math.round(Number(raw));
+    if (!Number.isFinite(n)) return;
+    value = Math.min(MAX_ATTEMPTS_CAP, Math.max(1, n));
+  }
+  const { error } = await db()
+    .from("exam_settings")
+    .upsert({ course, max_attempts: value, updated_at: new Date().toISOString() }, { onConflict: "course" });
+  if (error) redirect("/admin/settings?err=attempts");
+  revalidatePath("/admin/settings");
+  redirect("/admin/settings?saved=attempts");
 }
 
 export async function updateSetting(form: FormData) {
